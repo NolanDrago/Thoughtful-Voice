@@ -257,5 +257,5 @@ async function init() {
     observer.observe(document.body, { childList: true, subtree: true });
 }
 
-// Give a small delay to ensure page frameworks are loading
-setTimeout(init, 2000);
+// Initialize immediately without artificial delay to ensure early interception
+init();

@@ -1,4 +1,5 @@
 import { BaseStrategy } from './base-strategy.js';
+import { GeminiModelManager } from './gemini-model-manager.js';
 
 /**
  * GeminiStrategy - Strategy for gemini.google.com
@@ -9,6 +10,8 @@ import { BaseStrategy } from './base-strategy.js';
 export class GeminiStrategy extends BaseStrategy {
     constructor() {
         super('Gemini');
+        this.modelManager = new GeminiModelManager();
+        this.modelManager.init();
     }
 
     // ========== Required Implementations ==========

@@ -36,7 +36,8 @@
                 "src/styles/main.css",
                 "src/styles/aesthetic-buttons.css",
                 "src/styles/aesthetic-classic.css",
-                "src/styles/upload-notification.css"
+                "src/styles/upload-notification.css",
+                "src/styles/gemini-model-lock.css"
             ]
         }
     ],

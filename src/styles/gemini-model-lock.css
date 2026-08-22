@@ -1,0 +1,314 @@
+/* ==========================================================================
+   Gemini Model Lock & Send Interceptor Styles - Thoughtful Voice
+   Adaptive Dynamic Island & In-situ Stars (Light & Dark Theme System)
+   ========================================================================== */
+
+:root {
+    --tv-star-inactive: rgba(180, 180, 180, 0.45);
+    --tv-star-hover-bg: rgba(255, 184, 0, 0.12);
+    --tv-star-hover-border: rgba(255, 184, 0, 0.3);
+    --tv-star-hover-color: #ffb800;
+    --tv-star-active-bg: rgba(255, 184, 0, 0.12);
+    --tv-star-active-border: rgba(255, 184, 0, 0.25);
+    --tv-star-active-color: #ffb800;
+    --tv-star-active-fill: #ffb800;
+    --tv-star-active-stroke: #ff9800;
+    --tv-star-shadow: drop-shadow(0 0 5px rgba(255, 184, 0, 0.5));
+
+    --tv-hud-bg: rgba(18, 18, 22, 0.82);
+    --tv-hud-border: rgba(255, 255, 255, 0.12);
+    --tv-hud-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    --tv-hud-text: #F3F4F6;
+    --tv-hud-model: #FFFFFF;
+    --tv-hud-divider: rgba(255, 255, 255, 0.35);
+    --tv-hud-tag: #D1D5DB;
+    --tv-hud-sparkle: #F59E0B;
+    --tv-hud-ring: radial-gradient(circle, rgba(245, 158, 11, 0.4) 0%, transparent 70%);
+}
+
+/* Light Theme Variables */
+@media (prefers-color-scheme: light) {
+    :root {
+        --tv-star-inactive: rgba(107, 114, 128, 0.45);
+        --tv-star-hover-bg: rgba(217, 119, 6, 0.08);
+        --tv-star-hover-border: rgba(217, 119, 6, 0.25);
+        --tv-star-hover-color: #D97706;
+        --tv-star-active-bg: rgba(217, 119, 6, 0.1);
+        --tv-star-active-border: rgba(217, 119, 6, 0.28);
+        --tv-star-active-color: #D97706;
+        --tv-star-active-fill: #D97706;
+        --tv-star-active-stroke: #B45309;
+        --tv-star-shadow: drop-shadow(0 0 3px rgba(217, 119, 6, 0.35));
+
+        --tv-hud-bg: rgba(255, 255, 255, 0.88);
+        --tv-hud-border: rgba(0, 0, 0, 0.08);
+        --tv-hud-shadow: 0 10px 28px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        --tv-hud-text: #1F2937;
+        --tv-hud-model: #111827;
+        --tv-hud-divider: rgba(0, 0, 0, 0.2);
+        --tv-hud-tag: #4B5563;
+        --tv-hud-sparkle: #D97706;
+        --tv-hud-ring: radial-gradient(circle, rgba(217, 119, 6, 0.25) 0%, transparent 70%);
+    }
+}
+
+/* Explicit Light Theme classes on host page */
+body.light-theme,
+html.light-theme,
+[data-theme="light"],
+.tv-theme-light {
+    --tv-star-inactive: rgba(107, 114, 128, 0.45);
+    --tv-star-hover-bg: rgba(217, 119, 6, 0.08);
+    --tv-star-hover-border: rgba(217, 119, 6, 0.25);
+    --tv-star-hover-color: #D97706;
+    --tv-star-active-bg: rgba(217, 119, 6, 0.1);
+    --tv-star-active-border: rgba(217, 119, 6, 0.28);
+    --tv-star-active-color: #D97706;
+    --tv-star-active-fill: #D97706;
+    --tv-star-active-stroke: #B45309;
+    --tv-star-shadow: drop-shadow(0 0 3px rgba(217, 119, 6, 0.35));
+
+    --tv-hud-bg: rgba(255, 255, 255, 0.88);
+    --tv-hud-border: rgba(0, 0, 0, 0.08);
+    --tv-hud-shadow: 0 10px 28px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --tv-hud-text: #1F2937;
+    --tv-hud-model: #111827;
+    --tv-hud-divider: rgba(0, 0, 0, 0.2);
+    --tv-hud-tag: #4B5563;
+    --tv-hud-sparkle: #D97706;
+    --tv-hud-ring: radial-gradient(circle, rgba(217, 119, 6, 0.25) 0%, transparent 70%);
+}
+
+/* Explicit Dark Theme classes on host page */
+body.dark-theme,
+html.dark-theme,
+[data-theme="dark"],
+.tv-theme-dark {
+    --tv-star-inactive: rgba(180, 180, 180, 0.45);
+    --tv-star-hover-bg: rgba(255, 184, 0, 0.12);
+    --tv-star-hover-border: rgba(255, 184, 0, 0.3);
+    --tv-star-hover-color: #ffb800;
+    --tv-star-active-bg: rgba(255, 184, 0, 0.12);
+    --tv-star-active-border: rgba(255, 184, 0, 0.25);
+    --tv-star-active-color: #ffb800;
+    --tv-star-active-fill: #ffb800;
+    --tv-star-active-stroke: #ff9800;
+    --tv-star-shadow: drop-shadow(0 0 5px rgba(255, 184, 0, 0.5));
+
+    --tv-hud-bg: rgba(18, 18, 22, 0.82);
+    --tv-hud-border: rgba(255, 255, 255, 0.12);
+    --tv-hud-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    --tv-hud-text: #F3F4F6;
+    --tv-hud-model: #FFFFFF;
+    --tv-hud-divider: rgba(255, 255, 255, 0.35);
+    --tv-hud-tag: #D1D5DB;
+    --tv-hud-sparkle: #F59E0B;
+    --tv-hud-ring: radial-gradient(circle, rgba(245, 158, 11, 0.4) 0%, transparent 70%);
+}
+
+/* ==========================================================================
+   1. Star Button Injected into Dropdown Items
+   ========================================================================== */
+.tv-model-star-btn {
+    position: absolute !important;
+    right: 8px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    z-index: 99 !important;
+    transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    color: var(--tv-star-inactive) !important;
+    outline: none !important;
+    user-select: none !important;
+    pointer-events: auto !important;
+}
+
+.tv-model-star-btn:hover {
+    background-color: var(--tv-star-hover-bg) !important;
+    border-color: var(--tv-star-hover-border) !important;
+    transform: translateY(-50%) scale(1.1) !important;
+    color: var(--tv-star-hover-color) !important;
+}
+
+.tv-model-star-btn:active {
+    transform: translateY(-50%) scale(0.92) !important;
+}
+
+/* Star SVG Icon */
+.tv-model-star-btn svg {
+    width: 16px !important;
+    height: 16px !important;
+    display: block !important;
+    transition: all 0.25s ease !important;
+    pointer-events: none !important;
+}
+
+/* Inactive Star (Outline) */
+.tv-model-star-btn:not(.active) svg {
+    fill: transparent !important;
+    stroke: currentColor !important;
+    stroke-width: 2px !important;
+    opacity: 0.65 !important;
+}
+
+.tv-model-star-btn:not(.active):hover svg {
+    opacity: 1 !important;
+    stroke: var(--tv-star-hover-color) !important;
+}
+
+/* Active / Locked Star (Filled Gold Glow) */
+.tv-model-star-btn.active {
+    color: var(--tv-star-active-color) !important;
+    background-color: var(--tv-star-active-bg) !important;
+    border-color: var(--tv-star-active-border) !important;
+}
+
+.tv-model-star-btn.active svg {
+    fill: var(--tv-star-active-fill) !important;
+    stroke: var(--tv-star-active-stroke) !important;
+    stroke-width: 1px !important;
+    filter: var(--tv-star-shadow) !important;
+    animation: tvStarPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+}
+
+@keyframes tvStarPop {
+    0% {
+        transform: scale(0.7) rotate(-15deg);
+    }
+    60% {
+        transform: scale(1.2) rotate(8deg);
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+/* ==========================================================================
+   2. Dynamic Island Minimalist HUD (Interception Indicator)
+   ========================================================================== */
+.tv-lock-pill {
+    position: fixed !important;
+    top: 18px !important;
+    left: 50% !important;
+    transform: translateX(-50%) translateY(-14px) scale(0.88) !important;
+    background: var(--tv-hud-bg) !important;
+    backdrop-filter: blur(28px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+    color: var(--tv-hud-text) !important;
+    padding: 5px 14px 5px 10px !important;
+    border-radius: 9999px !important;
+    border: 0.5px solid var(--tv-hud-border) !important;
+    box-shadow: var(--tv-hud-shadow) !important;
+    font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.25px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    z-index: 100000 !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+                visibility 0.28s ease,
+                background 0.2s ease,
+                color 0.2s ease !important;
+}
+
+.tv-lock-pill.show {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateX(-50%) translateY(0) scale(1) !important;
+}
+
+/* Micro-indicator / Sparkle Icon */
+.tv-lock-pill .tv-island-indicator {
+    position: relative !important;
+    width: 14px !important;
+    height: 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    color: var(--tv-hud-sparkle) !important;
+}
+
+.tv-lock-pill .tv-island-sparkle {
+    width: 13px !important;
+    height: 13px !important;
+    display: block !important;
+    animation: tvIslandSparkleSpin 3.5s linear infinite !important;
+}
+
+@keyframes tvIslandSparkleSpin {
+    0% {
+        transform: rotate(0deg) scale(0.92);
+    }
+    50% {
+        transform: rotate(180deg) scale(1.08);
+    }
+    100% {
+        transform: rotate(360deg) scale(0.92);
+    }
+}
+
+.tv-lock-pill .tv-island-pulse-ring {
+    position: absolute !important;
+    inset: -3px !important;
+    border-radius: 50% !important;
+    background: var(--tv-hud-ring) !important;
+    animation: tvIslandBreath 1.8s ease-in-out infinite !important;
+    pointer-events: none !important;
+}
+
+@keyframes tvIslandBreath {
+    0%, 100% {
+        opacity: 0.35;
+        transform: scale(0.85);
+    }
+    50% {
+        opacity: 0.9;
+        transform: scale(1.2);
+    }
+}
+
+/* Island Content Typography */
+.tv-lock-pill .tv-island-label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+}
+
+.tv-lock-pill .tv-island-model {
+    color: var(--tv-hud-model) !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.2px !important;
+}
+
+.tv-lock-pill .tv-island-divider {
+    color: var(--tv-hud-divider) !important;
+    font-size: 11px !important;
+    font-weight: 400 !important;
+}
+
+.tv-lock-pill .tv-island-tag {
+    color: var(--tv-hud-tag) !important;
+    font-size: 11.5px !important;
+    font-weight: 400 !important;
+}
