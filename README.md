@@ -71,10 +71,18 @@ The extension offers **two UI styles**:
 |---------|-------------|
 | 🎤 Voice Recording | WAV format, adjustable bitrate, download & save locally, auto-upload |
 | 📹 Screen Recording | Up to 4K@120FPS, adjustable bitrate, download & save locally, auto-fix duration metadata |
+| 🔒 Gemini Model Lock | In-situ ⭐ star lock for Gemini models & Extended Thinking mode |
 | 🔄 History Insert | Re-upload saved recordings from history to current AI page, no need to re-record |
 | 🎨 Retro UI | 80s Walkman style, cassette/CRT design, browse by date & platform |
 | ⚙️ Customization | Video/audio quality settings, default prompts, auto-save preferences |
 | 🔍 Provenance | Auto-track recording origins; one-click jump back to specific AI chat windows |
+
+### 🔒 Gemini Model & Thinking Lock
+
+> Keep your preferred model and Extended Thinking mode locked across new chats and page refreshes — never send prompts with the wrong model again.
+
+- **In-situ Star Locking**: Light up the ⭐ button directly inside Gemini's native dropdown menu to independently lock **Pro / Flash / Lite** and **Extended Thinking** mode.
+- **Transitional Safety Guard & Dynamic Island**: If the current model is misaligned, the extension intercepts the send action and presents a sleek Dynamic Island HUD. During this brief alignment window, the send button and input focus are intentionally held in a protected state to prevent premature dispatch before the target model is firmly active, then automatically completes the send.
 
 ## 🌐 Platform Support
 
