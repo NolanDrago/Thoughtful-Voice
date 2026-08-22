@@ -218,11 +218,24 @@ async function init() {
         }
     });
 
+    const removeInjectedElements = () => {
+        const ids = [
+            'thoughtful-voice-btn',
+            'ai-screen-recorder-btn',
+            'ai-pause-btn',
+            'aesthetic-audio-module',
+            'aesthetic-screen-module'
+        ];
+        ids.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        });
+    };
+
     // Watch for page changes (SPA navigation) and re-position if needed
     const observer = new MutationObserver(() => {
         const newTarget = strategy.getInjectionTarget();
         const existingButton = document.getElementById('thoughtful-voice-btn');
-        const existingScreenButton = document.getElementById('ai-screen-recorder-btn');
 
         if (!existingButton && newTarget) {
             // Button doesn't exist, inject it
@@ -235,8 +248,7 @@ async function init() {
 
             if (currentParent !== expectedParent) {
                 console.log("Thoughtful Voice: Button in wrong location, re-positioning...");
-                existingButton.remove();
-                if (existingScreenButton) existingScreenButton.remove();
+                removeInjectedElements();
                 injector.inject(newTarget);
             }
         }

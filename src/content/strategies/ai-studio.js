@@ -37,11 +37,11 @@ export class AIStudioStrategy extends BaseStrategy {
 
         // Priority 1: Find the Insert button and inject RIGHT AFTER IT as a sibling
         const insertButton = document.querySelector('button[aria-label="Insert images, videos, audio, or files"]');
-        if (insertButton) {
+        if (insertButton && !this._isTemporaryPopup(insertButton)) {
             console.log("Thoughtful Voice: Found Insert button");
 
             const insertButtonWrapper = insertButton.parentElement;
-            if (insertButtonWrapper?.parentElement) {
+            if (insertButtonWrapper?.parentElement && !this._isTemporaryPopup(insertButtonWrapper.parentElement)) {
                 console.log("Thoughtful Voice: Injecting at Insert button wrapper level");
                 return {
                     container: insertButtonWrapper.parentElement,
@@ -52,16 +52,17 @@ export class AIStudioStrategy extends BaseStrategy {
 
         // Priority 2: Fallback to textarea area
         const textarea = document.querySelector('textarea[aria-label="Enter a prompt"], textarea');
-        if (textarea) {
+        if (textarea && !this._isTemporaryPopup(textarea)) {
             console.log("Thoughtful Voice: Fallback to textarea area");
 
             // Find a container with multiple buttons
             const container = this._findParent(textarea, (el) => {
+                if (this._isTemporaryPopup(el)) return false;
                 const buttons = el.querySelectorAll('button');
                 return buttons.length > 1;
             });
 
-            if (container) {
+            if (container && !this._isTemporaryPopup(container)) {
                 const runButton = Array.from(container.querySelectorAll('button')).find(btn =>
                     btn.textContent?.includes('Run')
                 );
@@ -71,10 +72,12 @@ export class AIStudioStrategy extends BaseStrategy {
                 };
             }
 
-            return {
-                container: textarea.parentElement,
-                insertBefore: null
-            };
+            if (textarea.parentElement && !this._isTemporaryPopup(textarea.parentElement)) {
+                return {
+                    container: textarea.parentElement,
+                    insertBefore: null
+                };
+            }
         }
 
         console.warn("Thoughtful Voice: No suitable injection target found for AI Studio");

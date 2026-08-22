@@ -58,7 +58,7 @@ export class PoeStrategy extends BaseStrategy {
         // Poe uses CSS Modules with randomized suffixes, so we use "starts with" selectors
         const leftButtonsContainer = document.querySelector('[class*="leftButtons"], [class*="LeftButtons"]');
 
-        if (leftButtonsContainer) {
+        if (leftButtonsContainer && !this._isTemporaryPopup(leftButtonsContainer)) {
             console.log("Thoughtful Voice: Found Poe leftButtons container directly");
 
             // Check if wrapper already exists
@@ -82,7 +82,7 @@ export class PoeStrategy extends BaseStrategy {
         // Strategy 2: Find by button proximity - look for Mention or Attach button
         const mentionBtn = document.querySelector('button[aria-label*="Mention"], button[aria-label*="mention"]');
         const attachBtn = document.querySelector('button[aria-label*="Attach"], button[aria-label*="attach"], button[aria-label*="attachment"]');
-        const referenceBtn = mentionBtn || attachBtn;
+        const referenceBtn = [mentionBtn, attachBtn].find(b => b && !this._isTemporaryPopup(b));
 
         if (referenceBtn) {
             console.log("Thoughtful Voice: Found reference button, injecting in same container");
@@ -90,7 +90,7 @@ export class PoeStrategy extends BaseStrategy {
             // Get the parent container - this should be the flex row with buttons
             const btnContainer = referenceBtn.parentElement;
 
-            if (btnContainer) {
+            if (btnContainer && !this._isTemporaryPopup(btnContainer)) {
                 // Verify it's a flex container
                 const style = window.getComputedStyle(btnContainer);
                 const isFlexContainer = style.display === 'flex' || style.display === 'inline-flex';
@@ -115,7 +115,7 @@ export class PoeStrategy extends BaseStrategy {
                 } else {
                     // Parent is not flex, try grandparent or insert next to button
                     const grandParent = btnContainer.parentElement;
-                    if (grandParent) {
+                    if (grandParent && !this._isTemporaryPopup(grandParent)) {
                         const gpStyle = window.getComputedStyle(grandParent);
                         if (gpStyle.display === 'flex' || gpStyle.display === 'inline-flex') {
                             let wrapper = grandParent.querySelector('#thoughtful-voice-poe-wrapper');
@@ -140,12 +140,12 @@ export class PoeStrategy extends BaseStrategy {
         // Strategy 3: Find footer and look for button group inside
         const footer = document.querySelector('[class*="ChatMessageInputFooter"], [class*="InputFooter"], [class*="footer"]');
 
-        if (footer) {
+        if (footer && !this._isTemporaryPopup(footer)) {
             console.log("Thoughtful Voice: Found Poe footer, looking for button group");
 
             const leftButtonGroup = this._findLeftButtonGroup(footer);
 
-            if (leftButtonGroup) {
+            if (leftButtonGroup && !this._isTemporaryPopup(leftButtonGroup)) {
                 let wrapper = leftButtonGroup.querySelector('#thoughtful-voice-poe-wrapper');
                 if (!wrapper) {
                     wrapper = document.createElement('div');
@@ -164,10 +164,10 @@ export class PoeStrategy extends BaseStrategy {
 
         // Strategy 4: Ultimate Fallback - find textarea and look for nearby buttons row
         const textarea = this.getInputElement();
-        if (textarea) {
+        if (textarea && !this._isTemporaryPopup(textarea)) {
             const inputContainer = textarea.closest('[class*="ChatMessageInput"], [class*="InputContainer"], form');
 
-            if (inputContainer) {
+            if (inputContainer && !this._isTemporaryPopup(inputContainer)) {
                 console.log("Thoughtful Voice: Using input container fallback for Poe");
 
                 // Look for any flex container with buttons

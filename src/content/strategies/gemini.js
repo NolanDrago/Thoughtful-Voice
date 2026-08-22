@@ -16,28 +16,19 @@ export class GeminiStrategy extends BaseStrategy {
     async waitForDOM() {
         return new Promise(resolve => {
             const check = () => {
-                // PRIORITY: Wait specifically for the Tools button container
-                // This ensures we inject at the correct location from the start
+                const micButton = document.querySelector('.speech_dictation_mic_button, [class*="mic-button"], button[aria-label*="mic" i], button[aria-label*="voice" i]');
                 const toolsContainer = document.querySelector('.toolbox-drawer-button-container');
-                if (toolsContainer) {
-                    console.log("Thoughtful Voice: Tools button found, ready to inject");
+                const textbox = document.querySelector('[role="textbox"]');
+
+                if ((micButton && !this._isTemporaryPopup(micButton)) ||
+                    (toolsContainer && !this._isTemporaryPopup(toolsContainer)) ||
+                    textbox) {
+                    console.log("Thoughtful Voice: Gemini DOM elements ready for injection");
                     resolve();
                     return;
                 }
 
-                // Fallback: Look for the upload button or text box
-                if (document.querySelector('.upload-card-button') || document.querySelector('[role="textbox"]')) {
-                    console.log("Thoughtful Voice: Tools button not found, using fallback");
-                    // Give it a bit more time for Tools to appear
-                    setTimeout(() => {
-                        if (document.querySelector('.toolbox-drawer-button-container')) {
-                            console.log("Thoughtful Voice: Tools button appeared during wait");
-                        }
-                        resolve();
-                    }, 1000);
-                } else {
-                    setTimeout(check, 500);
-                }
+                setTimeout(check, 500);
             };
             check();
         });
@@ -46,9 +37,19 @@ export class GeminiStrategy extends BaseStrategy {
     getInjectionTarget() {
         console.log("Thoughtful Voice: Looking for Gemini injection target...");
 
-        // Priority 1: Next to the Tools button (toolbox-drawer-button-container)
+        // Priority 1: Next to native mic button (speech_dictation_mic_button) - Most persistent on input toolbar
+        const micButton = document.querySelector('.speech_dictation_mic_button, button[aria-label*="mic" i], button[aria-label*="voice" i], [class*="mic-button"]');
+        if (micButton?.parentElement && !this._isTemporaryPopup(micButton)) {
+            console.log("Thoughtful Voice: Found native mic button, injecting alongside it");
+            return {
+                container: micButton.parentElement,
+                insertBefore: micButton
+            };
+        }
+
+        // Priority 2: Next to the Tools button (toolbox-drawer-button-container)
         const toolsContainer = document.querySelector('.toolbox-drawer-button-container');
-        if (toolsContainer?.parentElement) {
+        if (toolsContainer?.parentElement && !this._isTemporaryPopup(toolsContainer)) {
             console.log("Thoughtful Voice: Found Tools button container");
             return {
                 container: toolsContainer.parentElement,
@@ -56,9 +57,9 @@ export class GeminiStrategy extends BaseStrategy {
             };
         }
 
-        // Priority 2: Look for the action buttons row
+        // Priority 3: Look for the persistent action buttons row
         const actionButtonsRow = document.querySelector('[class*="action-button-row"], [class*="input-area-tools"]');
-        if (actionButtonsRow) {
+        if (actionButtonsRow && !this._isTemporaryPopup(actionButtonsRow)) {
             console.log("Thoughtful Voice: Found action buttons row");
             return {
                 container: actionButtonsRow,
@@ -66,40 +67,35 @@ export class GeminiStrategy extends BaseStrategy {
             };
         }
 
-        // Priority 3: Look for any container that has the upload button
-        const uploadButton = document.querySelector('.upload-card-button, [class*="upload-button"]');
-        if (uploadButton) {
-            const parent = this._findParent(uploadButton, (el) => {
-                const buttonChildren = el.querySelectorAll('button, [role="button"]');
-                return buttonChildren.length > 1;
-            });
+        // Priority 4: Look for any persistent container that has the upload button (strictly excluding popup menus)
+        const uploadButtons = document.querySelectorAll('.upload-card-button, [class*="upload-button"]');
+        for (const btn of uploadButtons) {
+            if (!this._isTemporaryPopup(btn)) {
+                const parent = this._findParent(btn, (el) => {
+                    if (this._isTemporaryPopup(el)) return false;
+                    const buttonChildren = el.querySelectorAll('button, [role="button"]');
+                    return buttonChildren.length > 1;
+                });
 
-            if (parent) {
-                console.log("Thoughtful Voice: Found common parent with multiple buttons");
-                return { container: parent, insertBefore: null };
+                if (parent && !this._isTemporaryPopup(parent)) {
+                    console.log("Thoughtful Voice: Found common parent with multiple buttons");
+                    return { container: parent, insertBefore: null };
+                }
+
+                if (btn.parentElement && !this._isTemporaryPopup(btn.parentElement)) {
+                    console.log("Thoughtful Voice: Using persistent upload button parent as fallback");
+                    return { container: btn.parentElement, insertBefore: null };
+                }
             }
-
-            if (uploadButton.parentElement) {
-                console.log("Thoughtful Voice: Using upload button parent as fallback");
-                return { container: uploadButton.parentElement, insertBefore: null };
-            }
-        }
-
-        // Priority 4: Next to the native mic button
-        const micButton = document.querySelector('.speech_dictation_mic_button, [class*="mic-button"]');
-        if (micButton?.parentElement) {
-            console.log("Thoughtful Voice: Found native mic button");
-            return {
-                container: micButton.parentElement,
-                insertBefore: micButton.nextSibling
-            };
         }
 
         // Priority 5: Input area wrapper (last resort)
-        const inputArea = document.querySelector('[role="textbox"]');
-        if (inputArea?.parentElement) {
-            console.log("Thoughtful Voice: Using textbox parent as last resort");
-            const target = inputArea.parentElement.parentElement || document.body;
+        const inputArea = this.getInputElement();
+        if (inputArea?.parentElement && !this._isTemporaryPopup(inputArea)) {
+            console.log("Thoughtful Voice: Using textbox container as last resort");
+            const target = inputArea.closest('.input-area-container, .input-wrapper, rich-textarea, [class*="input-area"]') ||
+                inputArea.parentElement.parentElement ||
+                document.body;
             return { container: target, insertBefore: null };
         }
 

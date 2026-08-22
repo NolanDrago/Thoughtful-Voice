@@ -2236,6 +2236,33 @@
           });
         }
         /**
+         * Check if an element is inside a temporary popup, menu, modal, or overlay layer
+         * @param {HTMLElement} element - The element to check
+         * @returns {boolean} - True if the element is inside a popup/menu/dialog
+         */
+        _isTemporaryPopup(element) {
+          if (!element || !(element instanceof Element)) return false;
+          const popupSelector = [
+            '[role="menu"]',
+            '[role="menuitem"]',
+            '[role="listbox"]',
+            '[role="dialog"]',
+            '[role="tooltip"]',
+            "mat-menu-panel",
+            ".mat-mdc-menu-panel",
+            ".mat-menu-content",
+            ".mat-bottom-sheet-container",
+            ".cdk-overlay-pane",
+            ".cdk-overlay-container",
+            "[popover]",
+            ".popover",
+            "dialog",
+            "[data-radix-popper-content-wrapper]",
+            "[data-floating-ui-portal]"
+          ].join(", ");
+          return Boolean(element.closest(popupSelector));
+        }
+        /**
          * Find parent element matching a condition
          * @param {HTMLElement} element - Starting element
          * @param {Function} condition - Function that returns true when parent is found
@@ -2271,31 +2298,31 @@
         async waitForDOM() {
           return new Promise((resolve) => {
             const check = () => {
+              const micButton = document.querySelector('.speech_dictation_mic_button, [class*="mic-button"], button[aria-label*="mic" i], button[aria-label*="voice" i]');
               const toolsContainer = document.querySelector(".toolbox-drawer-button-container");
-              if (toolsContainer) {
-                console.log("Thoughtful Voice: Tools button found, ready to inject");
+              const textbox = document.querySelector('[role="textbox"]');
+              if (micButton && !this._isTemporaryPopup(micButton) || toolsContainer && !this._isTemporaryPopup(toolsContainer) || textbox) {
+                console.log("Thoughtful Voice: Gemini DOM elements ready for injection");
                 resolve();
                 return;
               }
-              if (document.querySelector(".upload-card-button") || document.querySelector('[role="textbox"]')) {
-                console.log("Thoughtful Voice: Tools button not found, using fallback");
-                setTimeout(() => {
-                  if (document.querySelector(".toolbox-drawer-button-container")) {
-                    console.log("Thoughtful Voice: Tools button appeared during wait");
-                  }
-                  resolve();
-                }, 1e3);
-              } else {
-                setTimeout(check, 500);
-              }
+              setTimeout(check, 500);
             };
             check();
           });
         }
         getInjectionTarget() {
           console.log("Thoughtful Voice: Looking for Gemini injection target...");
+          const micButton = document.querySelector('.speech_dictation_mic_button, button[aria-label*="mic" i], button[aria-label*="voice" i], [class*="mic-button"]');
+          if (micButton?.parentElement && !this._isTemporaryPopup(micButton)) {
+            console.log("Thoughtful Voice: Found native mic button, injecting alongside it");
+            return {
+              container: micButton.parentElement,
+              insertBefore: micButton
+            };
+          }
           const toolsContainer = document.querySelector(".toolbox-drawer-button-container");
-          if (toolsContainer?.parentElement) {
+          if (toolsContainer?.parentElement && !this._isTemporaryPopup(toolsContainer)) {
             console.log("Thoughtful Voice: Found Tools button container");
             return {
               container: toolsContainer.parentElement,
@@ -2303,40 +2330,35 @@
             };
           }
           const actionButtonsRow = document.querySelector('[class*="action-button-row"], [class*="input-area-tools"]');
-          if (actionButtonsRow) {
+          if (actionButtonsRow && !this._isTemporaryPopup(actionButtonsRow)) {
             console.log("Thoughtful Voice: Found action buttons row");
             return {
               container: actionButtonsRow,
               insertBefore: null
             };
           }
-          const uploadButton = document.querySelector('.upload-card-button, [class*="upload-button"]');
-          if (uploadButton) {
-            const parent = this._findParent(uploadButton, (el) => {
-              const buttonChildren = el.querySelectorAll('button, [role="button"]');
-              return buttonChildren.length > 1;
-            });
-            if (parent) {
-              console.log("Thoughtful Voice: Found common parent with multiple buttons");
-              return { container: parent, insertBefore: null };
-            }
-            if (uploadButton.parentElement) {
-              console.log("Thoughtful Voice: Using upload button parent as fallback");
-              return { container: uploadButton.parentElement, insertBefore: null };
+          const uploadButtons = document.querySelectorAll('.upload-card-button, [class*="upload-button"]');
+          for (const btn of uploadButtons) {
+            if (!this._isTemporaryPopup(btn)) {
+              const parent = this._findParent(btn, (el) => {
+                if (this._isTemporaryPopup(el)) return false;
+                const buttonChildren = el.querySelectorAll('button, [role="button"]');
+                return buttonChildren.length > 1;
+              });
+              if (parent && !this._isTemporaryPopup(parent)) {
+                console.log("Thoughtful Voice: Found common parent with multiple buttons");
+                return { container: parent, insertBefore: null };
+              }
+              if (btn.parentElement && !this._isTemporaryPopup(btn.parentElement)) {
+                console.log("Thoughtful Voice: Using persistent upload button parent as fallback");
+                return { container: btn.parentElement, insertBefore: null };
+              }
             }
           }
-          const micButton = document.querySelector('.speech_dictation_mic_button, [class*="mic-button"]');
-          if (micButton?.parentElement) {
-            console.log("Thoughtful Voice: Found native mic button");
-            return {
-              container: micButton.parentElement,
-              insertBefore: micButton.nextSibling
-            };
-          }
-          const inputArea = document.querySelector('[role="textbox"]');
-          if (inputArea?.parentElement) {
-            console.log("Thoughtful Voice: Using textbox parent as last resort");
-            const target = inputArea.parentElement.parentElement || document.body;
+          const inputArea = this.getInputElement();
+          if (inputArea?.parentElement && !this._isTemporaryPopup(inputArea)) {
+            console.log("Thoughtful Voice: Using textbox container as last resort");
+            const target = inputArea.closest('.input-area-container, .input-wrapper, rich-textarea, [class*="input-area"]') || inputArea.parentElement.parentElement || document.body;
             return { container: target, insertBefore: null };
           }
           console.warn("Thoughtful Voice: No suitable injection target found for Gemini");
@@ -2381,8 +2403,13 @@
         }
         getInjectionTarget() {
           console.log("Thoughtful Voice: Looking for ChatGPT injection target...");
-          const attachButton = document.querySelector('button[aria-label="Attach files"]') || document.querySelector('button[aria-label="Add photos"]') || Array.from(document.querySelectorAll("button")).find((b) => b.innerText.includes("Attach"));
-          if (attachButton?.parentElement) {
+          const attachCandidates = [
+            document.querySelector('button[aria-label="Attach files"]'),
+            document.querySelector('button[aria-label="Add photos"]'),
+            ...Array.from(document.querySelectorAll("button")).filter((b) => b.innerText?.includes("Attach"))
+          ];
+          const attachButton = attachCandidates.find((b) => b?.parentElement && !this._isTemporaryPopup(b));
+          if (attachButton?.parentElement && !this._isTemporaryPopup(attachButton.parentElement)) {
             console.log("Thoughtful Voice: Found attach button, aria-label:", attachButton.getAttribute("aria-label"));
             return {
               container: attachButton.parentElement,
@@ -2391,7 +2418,7 @@
             };
           }
           const buttonRow = document.querySelector(".flex.min-w-fit.items-center");
-          if (buttonRow) {
+          if (buttonRow && !this._isTemporaryPopup(buttonRow)) {
             const firstButton = buttonRow.querySelector("button");
             if (firstButton) {
               console.log("Thoughtful Voice: Found button row container");
@@ -2402,9 +2429,9 @@
             }
           }
           const textarea = document.getElementById("prompt-textarea");
-          if (textarea) {
+          if (textarea && !this._isTemporaryPopup(textarea)) {
             const inputWrapper = textarea.closest(".flex.items-end");
-            if (inputWrapper) {
+            if (inputWrapper && !this._isTemporaryPopup(inputWrapper)) {
               const firstButton = inputWrapper.querySelector("button");
               if (firstButton) {
                 console.log("Thoughtful Voice: Found input wrapper with buttons");
@@ -2457,10 +2484,10 @@
         getInjectionTarget() {
           console.log("Thoughtful Voice: Looking for AI Studio injection target...");
           const insertButton = document.querySelector('button[aria-label="Insert images, videos, audio, or files"]');
-          if (insertButton) {
+          if (insertButton && !this._isTemporaryPopup(insertButton)) {
             console.log("Thoughtful Voice: Found Insert button");
             const insertButtonWrapper = insertButton.parentElement;
-            if (insertButtonWrapper?.parentElement) {
+            if (insertButtonWrapper?.parentElement && !this._isTemporaryPopup(insertButtonWrapper.parentElement)) {
               console.log("Thoughtful Voice: Injecting at Insert button wrapper level");
               return {
                 container: insertButtonWrapper.parentElement,
@@ -2469,13 +2496,14 @@
             }
           }
           const textarea = document.querySelector('textarea[aria-label="Enter a prompt"], textarea');
-          if (textarea) {
+          if (textarea && !this._isTemporaryPopup(textarea)) {
             console.log("Thoughtful Voice: Fallback to textarea area");
             const container = this._findParent(textarea, (el) => {
+              if (this._isTemporaryPopup(el)) return false;
               const buttons = el.querySelectorAll("button");
               return buttons.length > 1;
             });
-            if (container) {
+            if (container && !this._isTemporaryPopup(container)) {
               const runButton = Array.from(container.querySelectorAll("button")).find(
                 (btn) => btn.textContent?.includes("Run")
               );
@@ -2484,10 +2512,12 @@
                 insertBefore: runButton || null
               };
             }
-            return {
-              container: textarea.parentElement,
-              insertBefore: null
-            };
+            if (textarea.parentElement && !this._isTemporaryPopup(textarea.parentElement)) {
+              return {
+                container: textarea.parentElement,
+                insertBefore: null
+              };
+            }
           }
           console.warn("Thoughtful Voice: No suitable injection target found for AI Studio");
           return null;
@@ -2537,9 +2567,11 @@
         getInjectionTarget() {
           console.log("Thoughtful Voice: Looking for Perplexity injection target...");
           const input = this.getInputElement();
-          if (!input) return null;
+          if (!input || this._isTemporaryPopup(input)) return null;
           const container = input.closest('div.bg-raised, div.border, .rounded-2xl, [class*="SearchBox"]');
-          const rightGroup = container?.querySelector(".justify-self-end.col-start-3, .col-start-3.justify-self-end") || document.querySelector(".justify-self-end.col-start-3, .col-start-3.justify-self-end") || document.querySelector('button[aria-label*="Attach"]')?.parentElement;
+          const attachParent = document.querySelector('button[aria-label*="Attach"]')?.parentElement;
+          const rightGroupCandidate = container?.querySelector(".justify-self-end.col-start-3, .col-start-3.justify-self-end") || document.querySelector(".justify-self-end.col-start-3, .col-start-3.justify-self-end") || attachParent;
+          const rightGroup = rightGroupCandidate && !this._isTemporaryPopup(rightGroupCandidate) ? rightGroupCandidate : null;
           if (rightGroup) {
             console.log("Thoughtful Voice: Found Perplexity right group, injecting at the start");
             let wrapper = rightGroup.querySelector("#thoughtful-voice-perplexity-wrapper");
@@ -2615,7 +2647,7 @@
         getInjectionTarget() {
           console.log("Thoughtful Voice: Looking for Poe injection target...");
           const leftButtonsContainer = document.querySelector('[class*="leftButtons"], [class*="LeftButtons"]');
-          if (leftButtonsContainer) {
+          if (leftButtonsContainer && !this._isTemporaryPopup(leftButtonsContainer)) {
             console.log("Thoughtful Voice: Found Poe leftButtons container directly");
             let wrapper = leftButtonsContainer.querySelector("#thoughtful-voice-poe-wrapper");
             if (!wrapper) {
@@ -2632,11 +2664,11 @@
           }
           const mentionBtn = document.querySelector('button[aria-label*="Mention"], button[aria-label*="mention"]');
           const attachBtn = document.querySelector('button[aria-label*="Attach"], button[aria-label*="attach"], button[aria-label*="attachment"]');
-          const referenceBtn = mentionBtn || attachBtn;
+          const referenceBtn = [mentionBtn, attachBtn].find((b) => b && !this._isTemporaryPopup(b));
           if (referenceBtn) {
             console.log("Thoughtful Voice: Found reference button, injecting in same container");
             const btnContainer = referenceBtn.parentElement;
-            if (btnContainer) {
+            if (btnContainer && !this._isTemporaryPopup(btnContainer)) {
               const style = window.getComputedStyle(btnContainer);
               const isFlexContainer = style.display === "flex" || style.display === "inline-flex";
               if (isFlexContainer) {
@@ -2655,7 +2687,7 @@
                 };
               } else {
                 const grandParent = btnContainer.parentElement;
-                if (grandParent) {
+                if (grandParent && !this._isTemporaryPopup(grandParent)) {
                   const gpStyle = window.getComputedStyle(grandParent);
                   if (gpStyle.display === "flex" || gpStyle.display === "inline-flex") {
                     let wrapper = grandParent.querySelector("#thoughtful-voice-poe-wrapper");
@@ -2676,10 +2708,10 @@
             }
           }
           const footer = document.querySelector('[class*="ChatMessageInputFooter"], [class*="InputFooter"], [class*="footer"]');
-          if (footer) {
+          if (footer && !this._isTemporaryPopup(footer)) {
             console.log("Thoughtful Voice: Found Poe footer, looking for button group");
             const leftButtonGroup = this._findLeftButtonGroup(footer);
-            if (leftButtonGroup) {
+            if (leftButtonGroup && !this._isTemporaryPopup(leftButtonGroup)) {
               let wrapper = leftButtonGroup.querySelector("#thoughtful-voice-poe-wrapper");
               if (!wrapper) {
                 wrapper = document.createElement("div");
@@ -2695,9 +2727,9 @@
             }
           }
           const textarea = this.getInputElement();
-          if (textarea) {
+          if (textarea && !this._isTemporaryPopup(textarea)) {
             const inputContainer = textarea.closest('[class*="ChatMessageInput"], [class*="InputContainer"], form');
-            if (inputContainer) {
+            if (inputContainer && !this._isTemporaryPopup(inputContainer)) {
               console.log("Thoughtful Voice: Using input container fallback for Poe");
               const flexContainers = inputContainer.querySelectorAll("div");
               for (const container of flexContainers) {
@@ -3074,10 +3106,22 @@
             return true;
           }
         });
+        const removeInjectedElements = () => {
+          const ids = [
+            "thoughtful-voice-btn",
+            "ai-screen-recorder-btn",
+            "ai-pause-btn",
+            "aesthetic-audio-module",
+            "aesthetic-screen-module"
+          ];
+          ids.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+          });
+        };
         const observer = new MutationObserver(() => {
           const newTarget = strategy.getInjectionTarget();
           const existingButton = document.getElementById("thoughtful-voice-btn");
-          const existingScreenButton = document.getElementById("ai-screen-recorder-btn");
           if (!existingButton && newTarget) {
             injector.inject(newTarget);
           } else if (existingButton && newTarget) {
@@ -3085,8 +3129,7 @@
             const currentParent = existingButton.parentElement;
             if (currentParent !== expectedParent) {
               console.log("Thoughtful Voice: Button in wrong location, re-positioning...");
-              existingButton.remove();
-              if (existingScreenButton) existingScreenButton.remove();
+              removeInjectedElements();
               injector.inject(newTarget);
             }
           }

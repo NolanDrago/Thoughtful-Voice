@@ -375,6 +375,36 @@ export class BaseStrategy {
     }
 
     /**
+     * Check if an element is inside a temporary popup, menu, modal, or overlay layer
+     * @param {HTMLElement} element - The element to check
+     * @returns {boolean} - True if the element is inside a popup/menu/dialog
+     */
+    _isTemporaryPopup(element) {
+        if (!element || !(element instanceof Element)) return false;
+
+        const popupSelector = [
+            '[role="menu"]',
+            '[role="menuitem"]',
+            '[role="listbox"]',
+            '[role="dialog"]',
+            '[role="tooltip"]',
+            'mat-menu-panel',
+            '.mat-mdc-menu-panel',
+            '.mat-menu-content',
+            '.mat-bottom-sheet-container',
+            '.cdk-overlay-pane',
+            '.cdk-overlay-container',
+            '[popover]',
+            '.popover',
+            'dialog',
+            '[data-radix-popper-content-wrapper]',
+            '[data-floating-ui-portal]'
+        ].join(', ');
+
+        return Boolean(element.closest(popupSelector));
+    }
+
+    /**
      * Find parent element matching a condition
      * @param {HTMLElement} element - Starting element
      * @param {Function} condition - Function that returns true when parent is found

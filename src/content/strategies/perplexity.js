@@ -41,16 +41,19 @@ export class PerplexityStrategy extends BaseStrategy {
         console.log("Thoughtful Voice: Looking for Perplexity injection target...");
 
         const input = this.getInputElement();
-        if (!input) return null;
+        if (!input || this._isTemporaryPopup(input)) return null;
 
         // The input and toolbar are both inside a main container
         const container = input.closest('div.bg-raised, div.border, .rounded-2xl, [class*="SearchBox"]');
 
         // Priority 1: Find the RIGHT-SIDE button group directly
         // We inject INSIDE this group at the beginning so they cluster with the existing icons
-        const rightGroup = container?.querySelector('.justify-self-end.col-start-3, .col-start-3.justify-self-end') ||
+        const attachParent = document.querySelector('button[aria-label*="Attach"]')?.parentElement;
+        const rightGroupCandidate = container?.querySelector('.justify-self-end.col-start-3, .col-start-3.justify-self-end') ||
             document.querySelector('.justify-self-end.col-start-3, .col-start-3.justify-self-end') ||
-            document.querySelector('button[aria-label*="Attach"]')?.parentElement;
+            attachParent;
+
+        const rightGroup = (rightGroupCandidate && !this._isTemporaryPopup(rightGroupCandidate)) ? rightGroupCandidate : null;
 
         if (rightGroup) {
             console.log("Thoughtful Voice: Found Perplexity right group, injecting at the start");
