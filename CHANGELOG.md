@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3] - 2026-08-22
+
 ### Added
 - **Gemini Model & Thinking Lock**: In-situ star (⭐) preference locking directly inside Gemini's dropdown menu. Supports independent locking of primary models (Flash, Pro, Lite) and Extended Thinking mode with intentional transitional safety protection (holding send button/focus during model alignment to avoid premature dispatches) and a sleek Dynamic Island HUD.
 - **Adaptive Light/Dark Theme System**: Full CSS variable and runtime luminance detection for model lock stars and the Dynamic Island HUD across Light and Dark themes.

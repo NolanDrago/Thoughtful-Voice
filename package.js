@@ -24,7 +24,8 @@ const includeItems = [
     'dist/',
     'LICENSE',
     'README.md',
-    'README_CN.md'
+    'README_CN.md',
+    'README_TC.md'
 ];
 
 console.log('📦 开始打包扩展...');
