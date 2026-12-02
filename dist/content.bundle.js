@@ -2294,8 +2294,12 @@
           this.storageKey = "geminiModelLock";
           this.isBypassSend = false;
           this.isSwitching = false;
+          this.isHandlingSend = false;
+          this.activeSwitchPromise = null;
           this.pillEl = null;
           this.observerTimer = null;
+          this.isUserComposing = false;
+          this.lastTypingAt = 0;
           this.config = {
             lockedModel: null,
             // Stable data-mode-id (e.g. 'e6fa609c3fa255c0') or normalized slug
@@ -2324,6 +2328,7 @@
           await this.loadConfig();
           this.listenToStorageChanges();
           this.createPill();
+          this.initTypingTracker();
           this.initMenuObserver();
           this.initSendInterceptor();
           this.initRouteWatcher();
@@ -3305,124 +3310,232 @@
           return true;
         }
         needsInterception() {
-          if (this.isBypassSend || this.isSwitching) return false;
+          if (this.isBypassSend || this.isHandlingSend) return false;
           if (!this.config.lockedModel && !this.config.lockedThinking) return false;
+          if (this.isSwitching) return true;
           return !this.isStateSynced();
+        }
+        // ==========================================
+        // 4.5 Typing Activity Guard (Zero Typing Interruption)
+        // ==========================================
+        isChatInputNode(node) {
+          if (!node || !(node instanceof Element)) return false;
+          return node.getAttribute("role") === "textbox" || node.tagName === "TEXTAREA" || node.isContentEditable || !!node.closest('[role="textbox"], rich-textarea');
+        }
+        getChatInputElement() {
+          return document.querySelector('rich-textarea [contenteditable="true"], [role="textbox"], textarea');
+        }
+        getChatInputText() {
+          const el = this.getChatInputElement();
+          if (!el) return "";
+          const raw = el.tagName === "TEXTAREA" || el.tagName === "INPUT" ? el.value || "" : el.innerText || el.textContent || "";
+          return raw.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+        }
+        initTypingTracker() {
+          const markTyping = (e) => {
+            if (!this.isChatInputNode(e.target)) return;
+            if (e.type === "keydown") {
+              if (e.key === "Enter" || e.key === "Escape" || e.key === "Tab" || e.ctrlKey || e.metaKey || e.altKey) {
+                return;
+              }
+            }
+            this.lastTypingAt = Date.now();
+          };
+          window.addEventListener("compositionstart", (e) => {
+            if (this.isChatInputNode(e.target)) {
+              this.isUserComposing = true;
+              this.lastTypingAt = Date.now();
+            }
+          }, true);
+          window.addEventListener("compositionend", (e) => {
+            if (this.isChatInputNode(e.target)) {
+              this.isUserComposing = false;
+              this.lastTypingAt = Date.now();
+            }
+          }, true);
+          window.addEventListener("input", markTyping, true);
+          window.addEventListener("keydown", markTyping, true);
+          window.addEventListener("paste", markTyping, true);
+        }
+        /**
+         * Return true whenever proactively opening the dropdown would disturb the user
+         */
+        isUserActivelyTyping() {
+          if (this.isUserComposing) return true;
+          if (this.getChatInputText().length > 0) return true;
+          if (Date.now() - this.lastTypingAt < 3500) return true;
+          if (this.getActiveModelMenuPanel()) return true;
+          if (document.querySelector("#thoughtful-voice-btn.recording, #ai-screen-recorder-btn.recording")) return true;
+          return false;
         }
         // ==========================================
         // 5. Two-Cycle Multi-Level Switching Pipeline
         // ==========================================
         /**
-         * Ensure target model (Cycle 1) and Thinking Level submenu (Cycle 2) are aligned
+         * Ensure target model (Cycle 1) and Thinking Level submenu (Cycle 2) are aligned.
+         * When `fromSend` is false (proactive background check), aborts immediately if the user starts typing.
          */
-        async ensureTargetModelSelected() {
-          if (this.isSwitching) return false;
-          this.isSwitching = true;
-          try {
-            this.log("Executing model & thinking alignment pipeline. Config:", this.config);
-            const initialState = this.getTriggerState();
-            const needMainSwitch = !!(this.config.lockedModel && !this.isModelCurrentlyActive(initialState));
-            if (needMainSwitch) {
-              this.log(`[Cycle 1] Switching main model to ${this.config.lockedModelName || this.config.lockedModel}...`);
-              const menuPanel = await this.openDropdownMenu(2e3);
-              if (menuPanel) {
-                const match = this.findModelElement(menuPanel);
-                if (match) {
-                  if (!this.isItemChecked(match.item)) {
-                    this.log("[Cycle 1] Clicking target model item:", match.typeInfo.name);
-                    this.clickElementLeftBiased(match.item);
-                    await this.waitForMenuToClose(1500);
-                    await this.delay(350);
-                    this.runtimeState.thinkingUnsupportedFor = null;
+        async ensureTargetModelSelected({ fromSend = false } = {}) {
+          if (this.activeSwitchPromise) {
+            return this.activeSwitchPromise;
+          }
+          const run = async () => {
+            this.isSwitching = true;
+            const result = {
+              switchedModel: false,
+              switchedThinking: false,
+              modelMissing: false,
+              missingModelLabel: null,
+              abortedForTyping: false
+            };
+            try {
+              if (!fromSend && this.isUserActivelyTyping()) {
+                result.abortedForTyping = true;
+                this.runtimeState.isSynced = false;
+                this.log("Deferring proactive alignment until send (user is typing/composing).");
+                return result;
+              }
+              this.log(`Executing model & thinking alignment pipeline (fromSend=${fromSend}). Config:`, this.config);
+              const initialState = this.getTriggerState();
+              const needMainSwitch = !!(this.config.lockedModel && !this.isModelCurrentlyActive(initialState));
+              if (needMainSwitch) {
+                if (!fromSend && this.isUserActivelyTyping()) {
+                  result.abortedForTyping = true;
+                  this.runtimeState.isSynced = false;
+                  return result;
+                }
+                this.log(`[Cycle 1] Switching main model to ${this.config.lockedModelName || this.config.lockedModel}...`);
+                const menuPanel = await this.openDropdownMenu(2e3);
+                if (menuPanel) {
+                  const match = this.findModelElement(menuPanel);
+                  if (match) {
+                    if (!this.isItemChecked(match.item)) {
+                      this.log("[Cycle 1] Clicking target model item:", match.typeInfo.name);
+                      this.clickElementLeftBiased(match.item);
+                      await this.waitForMenuToClose(1500);
+                      await this.delay(350);
+                      this.runtimeState.thinkingUnsupportedFor = null;
+                      result.switchedModel = true;
+                    } else {
+                      this.log("[Cycle 1] Target model already selected in menu.");
+                      if (!this.config.lockedThinking) {
+                        await this.closeMenuCleanly();
+                      }
+                    }
                   } else {
-                    this.log("[Cycle 1] Target model already selected in menu.");
+                    const staleLabel = this.formatPillModelName(this.config.lockedModelName, this.config.lockedModel) || String(this.config.lockedModel);
+                    this.warn("[Cycle 1] Locked model not found in dropdown:", staleLabel);
+                    result.modelMissing = true;
+                    result.missingModelLabel = staleLabel;
+                    const hasModernModes = menuPanel.querySelectorAll("[data-mode-id]").length > 0;
+                    if (hasModernModes) {
+                      this.warn(`[Cycle 1] Clearing obsolete lockedModel '${this.config.lockedModel}' so future sends won't misfire.`);
+                      await this.saveConfig({
+                        lockedModel: null,
+                        lockedModelName: null,
+                        lockedModelTokens: []
+                      });
+                    }
                     if (!this.config.lockedThinking) {
                       await this.closeMenuCleanly();
                     }
                   }
-                } else {
-                  this.warn("[Cycle 1] Locked model not found in dropdown:", this.config.lockedModelName || this.config.lockedModel);
-                  if (!this.config.lockedThinking) {
-                    await this.closeMenuCleanly();
-                  }
                 }
               }
-            }
-            if (this.config.lockedThinking) {
-              const postModelState = this.getTriggerState();
-              const targetLevel = this.config.lockedThinking;
-              if (typeof targetLevel === "string" && postModelState?.thinkingLevel === targetLevel) {
-                this.log(`[Cycle 2] Trigger pill already at thinking level '${targetLevel}'. Skipping menu.`);
-                await this.closeMenuCleanly();
-                this.runtimeState.thinkingLevel = targetLevel;
-                this.runtimeState.thinkingActive = true;
-              } else {
-                this.log("[Cycle 2] Aligning Thinking Level...", targetLevel);
-                const mainMenu = await this.openDropdownMenu(2500);
-                if (mainMenu) {
-                  const submenuTrigger = this.findThinkingSubmenuTrigger(mainMenu);
-                  if (submenuTrigger) {
-                    let submenu = this.getControlledSubmenu(submenuTrigger, mainMenu);
-                    let preItem = submenu ? this.findThinkingElement(submenu, targetLevel) : null;
-                    if (preItem && this.isItemChecked(preItem)) {
-                      this.log(`[Cycle 2] Submenu item '${targetLevel}' is already checked.`);
-                      await this.closeMenuCleanly();
-                      this.runtimeState.thinkingLevel = typeof targetLevel === "string" ? targetLevel : "high";
-                      this.runtimeState.thinkingActive = true;
+              if (this.config.lockedThinking) {
+                if (!fromSend && this.isUserActivelyTyping()) {
+                  result.abortedForTyping = true;
+                  this.runtimeState.isSynced = false;
+                  return result;
+                }
+                const postModelState = this.getTriggerState();
+                const targetLevel = this.config.lockedThinking;
+                if (typeof targetLevel === "string" && postModelState?.thinkingLevel === targetLevel) {
+                  this.log(`[Cycle 2] Trigger pill already at thinking level '${targetLevel}'. Skipping menu.`);
+                  await this.closeMenuCleanly();
+                  this.runtimeState.thinkingLevel = targetLevel;
+                  this.runtimeState.thinkingActive = true;
+                } else {
+                  this.log("[Cycle 2] Aligning Thinking Level...", targetLevel);
+                  const mainMenu = await this.openDropdownMenu(2500);
+                  if (mainMenu) {
+                    const submenuTrigger = this.findThinkingSubmenuTrigger(mainMenu);
+                    if (submenuTrigger) {
+                      if (targetLevel === true) {
+                        this.warn("[Cycle 2] Clearing legacy boolean thinking lock on 3-tier Thinking level menu.");
+                        await this.saveConfig({ lockedThinking: null, lockedThinkingName: null });
+                        await this.closeMenuCleanly();
+                      } else {
+                        let submenu = this.getControlledSubmenu(submenuTrigger, mainMenu);
+                        let preItem = submenu ? this.findThinkingElement(submenu, targetLevel) : null;
+                        if (preItem && this.isItemChecked(preItem)) {
+                          this.log(`[Cycle 2] Submenu item '${targetLevel}' is already checked.`);
+                          await this.closeMenuCleanly();
+                          this.runtimeState.thinkingLevel = targetLevel;
+                          this.runtimeState.thinkingActive = true;
+                        } else {
+                          submenu = await this.openThinkingSubmenu(submenuTrigger, mainMenu, 1e3);
+                          const targetItem = this.findThinkingElement(submenu || mainMenu, targetLevel);
+                          if (targetItem) {
+                            if (!this.isItemChecked(targetItem)) {
+                              this.log(`[Cycle 2] Selecting submenu thinking level '${targetLevel}'...`);
+                              this.clickElementLeftBiased(targetItem);
+                              await this.waitForMenuToClose(1200);
+                              await this.delay(200);
+                              result.switchedThinking = true;
+                            } else {
+                              await this.closeMenuCleanly();
+                            }
+                            this.runtimeState.thinkingLevel = targetLevel;
+                            this.runtimeState.thinkingActive = true;
+                          } else {
+                            this.warn(`[Cycle 2] Thinking level '${targetLevel}' not found in submenu.`);
+                            await this.closeMenuCleanly();
+                          }
+                        }
+                      }
                     } else {
-                      submenu = await this.openThinkingSubmenu(submenuTrigger, mainMenu, 1e3);
-                      const targetItem = this.findThinkingElement(submenu || mainMenu, targetLevel);
-                      if (targetItem) {
-                        if (!this.isItemChecked(targetItem)) {
-                          this.log(`[Cycle 2] Selecting submenu thinking level '${targetLevel}'...`);
-                          this.clickElementLeftBiased(targetItem);
+                      const flatItem = this.findThinkingElement(mainMenu, targetLevel);
+                      if (flatItem) {
+                        if (!this.isItemChecked(flatItem)) {
+                          const target = this.getClickableThinkingTarget(flatItem);
+                          this.clickElementLeftBiased(target);
                           await this.waitForMenuToClose(1200);
                           await this.delay(200);
+                          result.switchedThinking = true;
                         } else {
                           await this.closeMenuCleanly();
                         }
                         this.runtimeState.thinkingLevel = typeof targetLevel === "string" ? targetLevel : "high";
                         this.runtimeState.thinkingActive = true;
                       } else {
-                        this.warn(`[Cycle 2] Thinking level '${targetLevel}' not found in submenu.`);
+                        const currentModelKey = postModelState?.modeId || postModelState?.primaryText || "unknown";
+                        this.runtimeState.thinkingUnsupportedFor = currentModelKey;
+                        this.log(`[Cycle 2] Current model (${currentModelKey}) does not expose thinking level. Closing menu.`);
                         await this.closeMenuCleanly();
                       }
                     }
-                  } else {
-                    const flatItem = this.findThinkingElement(mainMenu, targetLevel);
-                    if (flatItem) {
-                      if (!this.isItemChecked(flatItem)) {
-                        const target = this.getClickableThinkingTarget(flatItem);
-                        this.clickElementLeftBiased(target);
-                        await this.waitForMenuToClose(1200);
-                        await this.delay(200);
-                      } else {
-                        await this.closeMenuCleanly();
-                      }
-                      this.runtimeState.thinkingLevel = typeof targetLevel === "string" ? targetLevel : "high";
-                      this.runtimeState.thinkingActive = true;
-                    } else {
-                      const currentModelKey = postModelState?.modeId || postModelState?.primaryText || "unknown";
-                      this.runtimeState.thinkingUnsupportedFor = currentModelKey;
-                      this.log(`[Cycle 2] Current model (${currentModelKey}) does not expose thinking level. Closing menu.`);
-                      await this.closeMenuCleanly();
-                    }
+                    await this.closeMenuCleanly();
                   }
-                  await this.closeMenuCleanly();
                 }
               }
+              this.runtimeState.isSynced = true;
+              if (fromSend) {
+                const chatInput = this.getChatInputElement();
+                chatInput?.focus?.();
+              }
+              this.log("Model & thinking alignment completed.", result);
+              return result;
+            } catch (e) {
+              this.error("Error during model switch:", e);
+              return result;
+            } finally {
+              this.isSwitching = false;
+              this.activeSwitchPromise = null;
             }
-            this.runtimeState.isSynced = true;
-            const chatInput = document.querySelector('[role="textbox"], rich-textarea [contenteditable="true"], textarea');
-            chatInput?.focus?.();
-            this.log("Model & thinking alignment completed.");
-            return true;
-          } catch (e) {
-            this.error("Error during model switch:", e);
-            return false;
-          } finally {
-            this.isSwitching = false;
-          }
+          };
+          this.activeSwitchPromise = run();
+          return this.activeSwitchPromise;
         }
         // ==========================================
         // 6. Zero-Delay Send Interceptor (Safety Guard)
@@ -3450,9 +3563,8 @@
             if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) {
               return;
             }
-            const target = e.target;
-            const isTextbox = target && (target.getAttribute?.("role") === "textbox" || target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.isContentEditable || target.closest?.('[role="textbox"]') || target.closest?.("rich-textarea"));
-            if (!isTextbox) return;
+            if (!this.isChatInputNode(e.target)) return;
+            if (!this.getChatInputText() && !this.getSendButton()) return;
             if (!this.needsInterception()) return;
             this.log("Send (Enter) intercepted: model alignment required before dispatch...");
             e.preventDefault();
@@ -3472,32 +3584,91 @@
             await this.executeInterceptedSend();
           }, true);
         }
+        formatPillModelName(rawName, rawId = null) {
+          const clean = (rawName || "").replace(/^Gemini\s+/i, "").trim();
+          if (clean && !/^[a-f0-9]{12,32}$/i.test(clean)) {
+            return clean;
+          }
+          const idStr = (rawId || "").trim();
+          if (idStr && !/^[a-f0-9]{12,32}$/i.test(idStr)) {
+            return idStr.charAt(0).toUpperCase() + idStr.slice(1);
+          }
+          return null;
+        }
+        formatThinkingLabel(level) {
+          if (!level) return null;
+          if (typeof level === "string") {
+            return level.charAt(0).toUpperCase() + level.slice(1);
+          }
+          return "Extended Thinking";
+        }
         async executeInterceptedSend() {
-          const modelName = this.config.lockedModelName || (this.config.lockedModel ? this.config.lockedModel.toUpperCase() : null);
-          const lockedThinking = this.config.lockedThinking;
-          this.showPill(modelName, lockedThinking);
-          await this.ensureTargetModelSelected();
-          await this.delay(100);
-          this.hidePill();
-          this.isBypassSend = true;
+          if (this.isHandlingSend) return;
+          this.isHandlingSend = true;
           try {
-            const sendBtn = this.getSendButton();
-            if (sendBtn) {
-              this.log("Dispatching formal send button click...");
-              sendBtn.click();
+            const beforeState = this.getTriggerState();
+            const needModel = !!(this.config.lockedModel && !this.isModelCurrentlyActive(beforeState));
+            const needThinking = !!(this.config.lockedThinking && !(typeof this.config.lockedThinking === "string" && beforeState?.thinkingLevel === this.config.lockedThinking));
+            const targetModelLabel = needModel ? this.formatPillModelName(this.config.lockedModelName, this.config.lockedModel) : this.formatPillModelName(beforeState?.primaryText);
+            const targetThinkingLabel = needThinking ? this.formatThinkingLabel(this.config.lockedThinking) : null;
+            this.showPill({
+              action: needModel ? "\u5207\u63DB\u81F3" : needThinking ? "\u5207\u63DB\u601D\u8003" : "\u6E96\u5099\u767C\u9001",
+              modelName: targetModelLabel,
+              thinkingLabel: targetThinkingLabel
+            });
+            if (this.activeSwitchPromise) {
+              await this.activeSwitchPromise;
+            }
+            let switchResult = null;
+            if (!this.isStateSynced()) {
+              switchResult = await this.ensureTargetModelSelected({ fromSend: true });
+            }
+            const afterState = this.getTriggerState();
+            const actualModel = this.formatPillModelName(afterState?.primaryText) || this.formatPillModelName(this.config.lockedModelName);
+            const actualThinking = afterState?.thinkingLevel ? this.formatThinkingLabel(afterState.thinkingLevel) : null;
+            if (switchResult?.modelMissing) {
+              this.showPill({
+                action: "\u5DF2\u7565\u904E\u820A\u9396\u5B9A\uFF0C\u4F7F\u7528",
+                modelName: actualModel || "\u76EE\u524D\u6A21\u578B",
+                thinkingLabel: actualThinking
+              });
+              await this.delay(450);
+            } else if (actualModel || actualThinking) {
+              this.showPill({
+                action: "\u767C\u9001\u4E2D",
+                modelName: actualModel,
+                thinkingLabel: actualThinking
+              });
+              await this.delay(160);
             } else {
-              const textbox = document.querySelector('[role="textbox"], rich-textarea [contenteditable="true"]');
-              textbox?.focus?.();
+              await this.delay(100);
+            }
+            this.hidePill();
+            this.isBypassSend = true;
+            try {
+              const sendBtn = this.getSendButton();
+              if (sendBtn) {
+                this.log("Dispatching formal send button click...");
+                sendBtn.click();
+              } else {
+                const textbox = this.getChatInputElement();
+                textbox?.focus?.();
+              }
+            } finally {
+              setTimeout(() => {
+                this.isBypassSend = false;
+              }, 350);
             }
           } finally {
-            setTimeout(() => {
-              this.isBypassSend = false;
-            }, 300);
+            this.isHandlingSend = false;
           }
         }
         // ==========================================
         // 7. Background Proactive Alignment & Route Watcher
         // ==========================================
+        /**
+         * Proactively align on initial load ONLY when user is idle (never interrupts typing)
+         */
         initProactiveCheck() {
           let attempts = 0;
           const interval = setInterval(async () => {
@@ -3507,16 +3678,24 @@
               clearInterval(interval);
               return;
             }
+            if (this.isUserActivelyTyping()) {
+              clearInterval(interval);
+              this.log("User is typing on load; deferring model alignment until Send.");
+              return;
+            }
             const triggerBtn = this.getModelTriggerButton();
             if (triggerBtn) {
               clearInterval(interval);
-              if (!this.isStateSynced()) {
-                this.log("Proactively aligning model in background on page load...");
-                await this.ensureTargetModelSelected();
+              if (!this.isStateSynced() && !this.isUserActivelyTyping()) {
+                this.log("Proactively aligning model in background on idle page load...");
+                await this.ensureTargetModelSelected({ fromSend: false });
               }
             }
           }, 300);
         }
+        /**
+         * Watch SPA route changes; only align proactively when user is idle (never interrupts typing)
+         */
         initRouteWatcher() {
           let lastUrl = window.location.href;
           setInterval(() => {
@@ -3528,10 +3707,10 @@
               const hasLock = !!this.config.lockedModel || !!this.config.lockedThinking;
               if (hasLock) {
                 setTimeout(() => {
-                  if (!this.isStateSynced()) {
-                    this.ensureTargetModelSelected();
+                  if (!this.isStateSynced() && !this.isUserActivelyTyping()) {
+                    this.ensureTargetModelSelected({ fromSend: false });
                   }
-                }, 400);
+                }, 450);
               }
             }
           }, 600);
@@ -3580,27 +3759,34 @@
           document.body.appendChild(pill);
           this.pillEl = pill;
         }
-        showPill(modelName, lockedThinking) {
+        escapeHtml(str) {
+          return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+        showPill(optsOrModel, legacyThinking = null) {
           if (!this.pillEl) this.createPill();
           this.syncTheme();
+          const opts = optsOrModel && typeof optsOrModel === "object" ? optsOrModel : {
+            action: "\u5207\u63DB\u81F3",
+            modelName: this.formatPillModelName(optsOrModel),
+            thinkingLabel: this.formatThinkingLabel(legacyThinking)
+          };
           const labelEl = this.pillEl?.querySelector(".tv-island-label");
           if (labelEl) {
             let html = "";
-            if (modelName) {
-              const cleanModel = modelName.replace(/^Gemini\s+/i, "");
-              html += `<span class="tv-island-model">${cleanModel}</span>`;
+            if (opts.action) {
+              html += `<span class="tv-island-action">${this.escapeHtml(opts.action)}</span>`;
             }
-            if (lockedThinking) {
-              if (html) html += `<span class="tv-island-divider">\xB7</span>`;
-              let thinkingTag = "\u601D\u8003\u6A21\u5F0F";
-              if (typeof lockedThinking === "string") {
-                const cap = lockedThinking.charAt(0).toUpperCase() + lockedThinking.slice(1);
-                thinkingTag = `\u601D\u8003 (${cap})`;
+            if (opts.modelName) {
+              html += `<span class="tv-island-model">${this.escapeHtml(opts.modelName)}</span>`;
+            }
+            if (opts.thinkingLabel) {
+              if (opts.modelName) {
+                html += `<span class="tv-island-divider">\xB7</span>`;
               }
-              html += `<span class="tv-island-tag">${thinkingTag}</span>`;
+              html += `<span class="tv-island-tag">Thinking ${this.escapeHtml(opts.thinkingLabel)}</span>`;
             }
             if (!html) {
-              html = `<span class="tv-island-model">\u5C0D\u9F4A\u504F\u597D\u4E2D</span>`;
+              html = `<span class="tv-island-model">\u5C0D\u9F4A\u6A21\u578B\u4E2D</span>`;
             }
             labelEl.innerHTML = html;
           }
