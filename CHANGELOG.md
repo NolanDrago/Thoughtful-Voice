@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4] - 2026-12-03
+
+### Changed
+- **Structure-Driven Gemini Model Lock**: Replaced hardcoded legacy model keyword matching (`flash`, `pro`, `lite`) with DOM-structure identification (`data-mode-id` + label/sublabel tokens), supporting current and future Gemini models (`Auto`, `4 Hydrogen`, `4 Neon`, etc.).
+- **Typing-Safe Model Alignment**: Added typing, IME composition, and recording guards so background proactive alignment never opens dropdown menus or interrupts active typing; alignment now defers smoothly until Send.
+- **Refined Dynamic Island HUD**: Updated send-interception pill labels to reflect actual target and post-switch model/thinking state (`切換至` / `切換思考` / `發送中`) while filtering out raw internal mode IDs.
+
+### Fixed
+- **Missing & Misplaced Stars in Gemini Menu**: Fixed missing star buttons on modern Gemini model options, prevented stars from injecting onto the `Thinking level ▶` submenu trigger and locked upsell items (`4 Carbon`), and improved star padding alignment inside `gem-menu-item-content`.
+- **Two-Level Thinking Submenu Switching**: Fixed automatic alignment to expand Gemini's nested `Thinking level` submenu before selecting `Low`, `Medium`, or `High`, and auto-clear stale legacy locks (`pro`/`flash`/`lite` or boolean thinking toggles) to prevent false interceptions.
+- **Send Interception Race Condition**: Shared in-flight switching promises so pressing Send mid-switch waits cleanly before dispatching.
+
+---
+
 ## [1.3] - 2026-08-22
 
 ### Added
