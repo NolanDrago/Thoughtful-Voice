@@ -23,8 +23,12 @@ async function build() {
 
     } catch (e) {
         console.error('Build failed:', e);
-        process.exit(1);
+        throw e;
     }
 }
 
-build();
+if (require.main === module) {
+    build().catch(() => process.exit(1));
+}
+
+module.exports = { build };

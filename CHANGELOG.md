@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-03
+
+### Added
+- **One-Command Release Script**: Added `release.js` (`npm run release -- <version|patch|minor|major>`) to synchronize `manifest.json` and `package.json` versions, check `CHANGELOG.md`, build bundles, and package the release ZIP in one step.
+
+### Fixed
+- **Gemini Sidebar Mis-Injection**: Scoped Gemini button lookup strictly inside the prompt input container (`.text-input-field` / `.input-area`) and excluded navigation/sidebar conversation items so chat titles containing keywords like `voice` or `mic` no longer hijack button injection.
+- **Gemini Input Toolbar Alignment**: Repositioned audio and screen recording modules into `.trailing-actions-wrapper` directly to the left of `.model-picker-container` with left-expanding recording sidecars and click event isolation, preventing overlap with the send/dictate button and model switcher.
+
 ## [1.4] - 2026-12-03
 
 ### Changed

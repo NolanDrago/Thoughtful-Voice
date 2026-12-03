@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
     "name": "Thoughtful Voice",
-    "version": "1.4",
-    "description": "Record and drop audio/video directly to Gemini and ChatGPT.",
+    "version": "1.4.1",
+    "description": "Record raw WAV voice & 4K screen video directly into Gemini, AI Studio, ChatGPT & Poe, plus lock Gemini models & Thinking levels.",
     "permissions": [
         "storage",
         "unlimitedStorage"

@@ -1,16 +1,38 @@
 {
   "name": "thoughtful-voice",
-  "version": "1.4.0",
-  "description": "",
+  "version": "1.4.1",
+  "description": "Open-source, local-first Chrome extension for Google Gemini, Google AI Studio, ChatGPT, and Poe that records raw WAV voice and up to 4K@120FPS screen video for direct multimodal upload, plus locks preferred Gemini models and Thinking levels across chats.",
   "main": "index.js",
+  "homepage": "https://github.com/NolanEYeee/Thoughtful-Voice",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NolanEYeee/Thoughtful-Voice.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NolanEYeee/Thoughtful-Voice/issues"
+  },
   "scripts": {
     "build": "node build.js",
     "package": "node package.js",
+    "release": "node release.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "chrome-extension",
+    "thoughtful-voice",
+    "gemini",
+    "google-ai-studio",
+    "chatgpt",
+    "poe",
+    "voice-recorder",
+    "screen-recorder",
+    "multimodal-ai",
+    "gemini-model-lock",
+    "local-first",
+    "manifest-v3"
+  ],
+  "author": "NolanEYeee",
+  "license": "CC-BY-NC-SA-4.0",
   "type": "commonjs",
   "devDependencies": {
     "esbuild": "^0.27.1"
