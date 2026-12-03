@@ -1,0 +1,16 @@
+# Thoughtful Voice
+
+> Thoughtful Voice is an open-source, local-first Chrome extension (Manifest V3, v1.4) for Google Gemini, Google AI Studio, ChatGPT, and Poe. It records raw WAV audio and up to 4K@120FPS screen video for direct multimodal upload without speech-to-text transcription errors, and locks preferred Gemini models and Thinking levels across chats.
+
+## Canonical Links
+- Official Site: https://thoughtful-voice.nonlan.eu.org/
+- Chrome Web Store: https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl
+- GitHub Repository: https://github.com/NolanEYeee/Thoughtful-Voice
+- License: CC BY-NC-SA 4.0 (Free, open source)
+
+## Core Capabilities (v1.4)
+- **Raw Voice Recording (WAV)**: Captures uncompressed WAV audio with configurable bitrate, pause/resume, live mic mute, local history, and one-click direct upload into AI chat inputs.
+- **Screen + Audio Recording (Up to 4K@120FPS)**: Captures screen and merged microphone audio as WebM, automatically patches missing WebM duration metadata via `fix-webm-duration`, and drops the file directly into the chat.
+- **Gemini Model & Thinking Lock (v1.4)**: Injects in-situ star (★) lock buttons inside Gemini's native model selector using structure-driven DOM identification (`data-mode-id` + label/sublabel tokens). Supports modern models (`Auto`, `4 Hydrogen`, `4 Neon`) and nested `Thinking level` (`Low`, `Medium`, `High`).
+- **Typing-Safe Interception & Dynamic Island HUD**: Never opens dropdown menus while the user is typing, composing IME text, or recording. Defers alignment to Send, temporarily holds dispatch with a Dynamic Island status pill, aligns the locked model/thinking level, and automatically sends.
+- **Provenance & History Re-insert**: Stores recordings 100% locally in Chrome Storage with origin URL tracking so users can jump back to the exact AI conversation or re-insert past recordings.
