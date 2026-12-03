@@ -101,13 +101,26 @@
     attachments.classList.toggle('has-files', Boolean(html));
   }
 
+  function tr(key, fallback, vars) {
+    if (window.TV_I18N && typeof window.TV_I18N.t === 'function') {
+      return window.TV_I18N.t(key, vars);
+    }
+    var out = fallback;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        out = out.replace(new RegExp('\\{' + k + '\\}', 'g'), vars[k]);
+      });
+    }
+    return out;
+  }
+
   function buildWavChip(dur) {
     return (
       '<div class="gem-file-chip">' +
         '<span class="gem-file-badge">WAV</span>' +
         '<span class="gem-file-info">' +
           '<span class="gem-file-name">thoughtful_voice_48khz.wav</span>' +
-          '<span class="gem-file-meta">' + dur + ' · Uncompressed PCM · Local only</span>' +
+          '<span class="gem-file-meta">' + tr('chipWavMeta', '{dur} · Uncompressed PCM · Local only', { dur: dur }) + '</span>' +
         '</span>' +
       '</div>'
     );
@@ -123,7 +136,7 @@
             '<span>00:00</span>' +
             '<span class="webm-scrub-track"><span class="webm-scrub-fill"></span></span>' +
             '<span>' + dur + '</span>' +
-            '<span class="webm-ok-tag">· Seekable</span>' +
+            '<span class="webm-ok-tag">' + tr('chipSeekable', '· Seekable') + '</span>' +
           '</span>' +
         '</span>' +
       '</div>'
@@ -182,14 +195,14 @@
         '<div class="notif-header"><div class="notif-led"></div><span class="notif-label">SYS STATUS</span></div>' +
         '<div class="notif-content">' +
           '<div class="notif-icon-wrap"><div class="notif-spinner"></div></div>' +
-          '<div class="notif-text"><span class="notif-title">Uploading</span><span class="notif-desc">' + (descText || 'Processing file...') + '</span></div>' +
+          '<div class="notif-text"><span class="notif-title">' + tr('notifUploading', 'Uploading') + '</span><span class="notif-desc">' + (descText || 'Processing file...') + '</span></div>' +
         '</div>';
     } else {
       uploadNotif.innerHTML =
         '<div class="notif-header"><div class="notif-led"></div><span class="notif-label">SYS STATUS</span></div>' +
         '<div class="notif-content">' +
           '<div class="notif-icon-wrap"><div class="notif-check"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div></div>' +
-          '<div class="notif-text"><span class="notif-title">Complete</span><span class="notif-desc">' + (descText || 'File sent to chat') + '</span></div>' +
+          '<div class="notif-text"><span class="notif-title">' + tr('notifComplete', 'Complete') + '</span><span class="notif-desc">' + (descText || 'File sent to chat') + '</span></div>' +
         '</div>';
       uploadNotif.classList.add('pulse');
     }
@@ -249,19 +262,19 @@
   function playScene1() {
     resetAll();
     composer.classList.add('is-active-focus');
-    inputLine.innerHTML = 'Fix the <span class="stt-typo">fix web m</span><span class="gem-caret"></span>';
+    inputLine.innerHTML = tr('s1SttFrame1', 'Fix the <span class="stt-typo">fix web m</span><span class="gem-caret"></span>');
 
     later(600, function () {
-      inputLine.innerHTML = 'Fix the <span class="stt-typo">fix web m duration</span> <span class="stt-typo">blog</span> inside <span class="stt-typo">you see fact</span>…<span class="gem-caret"></span>';
+      inputLine.innerHTML = tr('s1SttFrame2', 'Fix the <span class="stt-typo">fix web m duration</span> <span class="stt-typo">blog</span> inside <span class="stt-typo">you see fact</span>…<span class="gem-caret"></span>');
     });
 
     later(1500, function () {
-      setAiBubble(true, '<strong>Live cut in mid-pause:</strong> “Sure! Here’s a blog post about facts you can see—”', true);
+      setAiBubble(true, tr('s1LiveCut', '<strong>Live cut in mid-pause:</strong> “Sure! Here’s a blog post about facts you can see—”'), true);
     });
 
     later(3250, function () {
       setAiBubble(false);
-      inputLine.innerHTML = '<span class="gem-placeholder">Recording uncompressed 48kHz WAV locally…</span>';
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('s1RecPlaceholder', 'Recording uncompressed 48kHz WAV locally…') + '</span>';
       audioMod.classList.remove('idle');
       audioMod.classList.add('recording');
       screenMod.classList.add('disabled');
@@ -275,7 +288,7 @@
       audioMod.classList.add('paused');
       audioPauseBtn.innerHTML = PLAY_SVG;
       freezeWaveAnim();
-      inputLine.innerHTML = '<span class="gem-placeholder">Paused mid-thought — zero interruptions.</span>';
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('s1PausePlaceholder', 'Paused mid-thought — zero interruptions.') + '</span>';
     });
 
     later(6050, function () {
@@ -284,15 +297,15 @@
       screenMod.classList.remove('disabled');
       audioPauseBtn.innerHTML = PAUSE_SVG;
       stopWaveAnim();
-      showUploadNotif('uploading', 'Encoding 48kHz WAV...');
+      showUploadNotif('uploading', tr('notifEncodingWav', 'Encoding 48kHz WAV...'));
     });
 
     later(6800, function () {
-      showUploadNotif('complete', 'voice_48khz.wav attached');
+      showUploadNotif('complete', tr('notifWavAttached', 'voice_48khz.wav attached'));
       setFiles(buildWavChip('00:03'));
-      inputLine.innerHTML = 'Patch this audio explanation directly.';
+      inputLine.innerHTML = tr('s1DropPrompt', 'Patch this audio explanation directly.');
       bounceComposer();
-      setAiBubble(true, 'Understood natively from raw audio — patching <code>fix-webm-duration</code> on the <code>Blob</code> inside <code>useEffect</code>.', false);
+      setAiBubble(true, tr('s1AiReply', 'Understood natively from raw audio — patching <code>fix-webm-duration</code> on the <code>Blob</code> inside <code>useEffect</code>.'), false);
     });
 
     later(8700, hideUploadNotif);
@@ -301,7 +314,7 @@
   function playScene2() {
     resetAll();
     captureSheet.classList.add('show');
-    inputLine.innerHTML = '<span class="gem-placeholder">Ask Gemini</span>';
+    inputLine.innerHTML = '<span class="gem-placeholder">' + tr('compPlaceholder', 'Ask Gemini') + '</span>';
 
     later(500, function () {
       screenMod.classList.remove('idle');
@@ -327,17 +340,17 @@
       screenMod.classList.remove('recording');
       screenMod.classList.add('idle');
       audioMod.classList.remove('disabled');
-      showUploadNotif('uploading', 'Patching WebM duration...');
+      showUploadNotif('uploading', tr('notifPatchingWebm', 'Patching WebM duration...'));
       captureSheet.classList.add('fold-in');
     });
 
     later(3850, function () {
       captureSheet.className = 'capture-sheet';
-      showUploadNotif('complete', '4K WebM attached');
+      showUploadNotif('complete', tr('notifWebmAttached', '4K WebM attached'));
       setFiles(buildWebmChip('00:08'));
-      inputLine.innerHTML = 'Fix the alignment shift I pointed to at 00:05.';
+      inputLine.innerHTML = tr('s2DropPrompt', 'Fix the alignment shift I pointed to at 00:05.');
       bounceComposer();
-      setAiBubble(true, 'Seekable 4K@120FPS <code>WebM</code> dropped straight into chat — zero Loom link or re-export.', false);
+      setAiBubble(true, tr('s2AiReply', 'Seekable 4K@120FPS <code>WebM</code> dropped straight into chat — zero Loom link or re-export.'), false);
     });
 
     later(6600, hideUploadNotif);
@@ -371,10 +384,10 @@
 
     userBubble.className = 'chat-bubble-user is-held';
     userBubble.innerHTML =
-      'Audit the race condition in <code>worker.ts</code> before dispatch.' +
-      '<span class="held-note">⏸ Send held — new tab reset model to Fast</span>';
+      tr('s3Prompt', 'Audit the race condition in <code>worker.ts</code> before dispatch.') +
+      '<span class="held-note">' + tr('s3HeldNote', '⏸ Send held — new tab reset model to Fast') + '</span>';
 
-    showDynamicIsland('Locking', lockedModel, 'Thinking: ' + lockedThinking);
+    showDynamicIsland(tr('s3IslandLocking', 'Locking'), lockedModel, tr('s3IslandThinkingPrefix', 'Thinking: ') + lockedThinking);
 
     later(600, function () {
       dropdownMenu.classList.add('open');
@@ -397,15 +410,22 @@
       modelTrigger.classList.remove('is-wrong');
       modelTrigger.classList.add('is-locked-ok');
       modelLabel.textContent = lockedModel;
-      showDynamicIsland('Aligned', lockedModel, lockedThinking);
+      showDynamicIsland(tr('s3IslandAligned', 'Aligned'), lockedModel, lockedThinking);
     });
 
     later(3050, function () {
       win.classList.remove('is-intercepting');
       userBubble.className = 'chat-bubble-user show';
-      userBubble.innerHTML = 'Audit the race condition in <code>worker.ts</code> before dispatch.';
+      userBubble.innerHTML = tr('s3Prompt', 'Audit the race condition in <code>worker.ts</code> before dispatch.');
       bounceComposer();
-      setAiBubble(true, 'Dispatched cleanly via locked <code>' + lockedModel + '</code> · Thinking <code>' + lockedThinking + '</code>.', false);
+      setAiBubble(
+        true,
+        tr('s3AiReply', 'Dispatched cleanly via locked <code>{model}</code> · Thinking <code>{thinking}</code>.', {
+          model: lockedModel,
+          thinking: lockedThinking
+        }),
+        false
+      );
       interceptBusy = false;
     });
 
@@ -416,7 +436,7 @@
     resetAll();
     modelTrigger.classList.add('is-wrong');
     modelLabel.textContent = 'Fast';
-    inputLine.innerHTML = 'Audit the race condition in <code>worker.ts</code> before dispatch.';
+    inputLine.innerHTML = tr('s3Prompt', 'Audit the race condition in <code>worker.ts</code> before dispatch.');
     syncStars();
 
     later(750, function () {
@@ -459,7 +479,7 @@
       audioMod.classList.remove('idle');
       audioMod.classList.add('recording');
       screenMod.classList.add('disabled');
-      inputLine.innerHTML = '<span class="gem-placeholder">Recording raw 48kHz WAV locally…</span>';
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('s1RecPlaceholder', 'Recording uncompressed 48kHz WAV locally…') + '</span>';
       startWaveAnim();
       recInterval = setInterval(function () {
         if (!isAudioPaused) {
@@ -471,11 +491,11 @@
       var took = fmtMMSS(Math.max(1, recSeconds));
       clearTimers();
       resetModules();
-      showUploadNotif('uploading', 'Encoding 48kHz WAV...');
+      showUploadNotif('uploading', tr('notifEncodingWav', 'Encoding 48kHz WAV...'));
       later(500, function () {
-        showUploadNotif('complete', 'voice_48khz.wav attached');
+        showUploadNotif('complete', tr('notifWavAttached', 'voice_48khz.wav attached'));
         setFiles(buildWavChip(took));
-        inputLine.innerHTML = 'Patch this audio explanation directly.';
+        inputLine.innerHTML = tr('s1DropPrompt', 'Patch this audio explanation directly.');
         bounceComposer();
       });
       later(2500, hideUploadNotif);
@@ -490,10 +510,10 @@
     audioPauseBtn.innerHTML = isAudioPaused ? PLAY_SVG : PAUSE_SVG;
     if (isAudioPaused) {
       freezeWaveAnim();
-      inputLine.innerHTML = '<span class="gem-placeholder">Paused mid-thought — click ▶ to resume.</span>';
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('s1PauseManual', 'Paused mid-thought — click ▶ to resume.') + '</span>';
     } else {
       startWaveAnim();
-      inputLine.innerHTML = '<span class="gem-placeholder">Recording raw 48kHz WAV locally…</span>';
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('s1RecPlaceholder', 'Recording uncompressed 48kHz WAV locally…') + '</span>';
     }
   });
 
@@ -512,7 +532,7 @@
       screenMod.classList.add('recording');
       audioMod.classList.add('disabled');
       captureSheet.classList.add('show', 'locked');
-      inputLine.innerHTML = '<span class="gem-placeholder">Recording 4K@120FPS screen + mic…</span>';
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('s2RecPlaceholder', 'Recording 4K@120FPS screen + mic…') + '</span>';
       later(900, function () {
         if (isScreenRec) captureSheet.classList.add('bug-spot');
       });
@@ -528,13 +548,13 @@
       var took = fmtMMSS(Math.max(1, recSeconds));
       clearTimers();
       resetModules();
-      showUploadNotif('uploading', 'Patching WebM duration...');
+      showUploadNotif('uploading', tr('notifPatchingWebm', 'Patching WebM duration...'));
       captureSheet.classList.add('fold-in');
       later(550, function () {
         captureSheet.className = 'capture-sheet';
-        showUploadNotif('complete', '4K WebM attached');
+        showUploadNotif('complete', tr('notifWebmAttached', '4K WebM attached'));
         setFiles(buildWebmChip(took));
-        inputLine.innerHTML = 'Fix the alignment shift shown in this recording.';
+        inputLine.innerHTML = tr('s2DropPromptManual', 'Fix the alignment shift shown in this recording.');
         bounceComposer();
       });
       later(2700, hideUploadNotif);
@@ -547,8 +567,8 @@
     isScreenMuted = !isScreenMuted;
     screenMuteBtn.classList.toggle('active', isScreenMuted);
     inputLine.innerHTML = isScreenMuted
-      ? '<span class="gem-placeholder">Mic muted — screen capture still rolling…</span>'
-      : '<span class="gem-placeholder">Recording 4K@120FPS screen + mic…</span>';
+      ? '<span class="gem-placeholder">' + tr('s2MutePlaceholder', 'Mic muted — screen capture still rolling…') + '</span>'
+      : '<span class="gem-placeholder">' + tr('s2RecPlaceholder', 'Recording 4K@120FPS screen + mic…') + '</span>';
   });
 
   screenPauseBtn.addEventListener('click', function (e) {
@@ -662,8 +682,39 @@
     });
   });
 
+  function refreshVisibleTextsOnLangChange() {
+    modelLabel.textContent = modelTrigger.classList.contains('is-wrong') ? 'Fast' : lockedModel;
+
+    if (lockPill.classList.contains('show')) {
+      if (win.classList.contains('is-intercepting')) {
+        showDynamicIsland(tr('s3IslandLocking', 'Locking'), lockedModel, tr('s3IslandThinkingPrefix', 'Thinking: ') + lockedThinking);
+      } else {
+        showDynamicIsland(tr('s3IslandAligned', 'Aligned'), lockedModel, lockedThinking);
+      }
+    }
+
+    if (isAudioRec) {
+      inputLine.innerHTML = '<span class="gem-placeholder">' + (
+        isAudioPaused
+          ? tr('s1PauseManual', 'Paused mid-thought — click ▶ to resume.')
+          : tr('s1RecPlaceholder', 'Recording uncompressed 48kHz WAV locally…')
+      ) + '</span>';
+    } else if (isScreenRec) {
+      inputLine.innerHTML = '<span class="gem-placeholder">' + (
+        isScreenMuted
+          ? tr('s2MutePlaceholder', 'Mic muted — screen capture still rolling…')
+          : tr('s2RecPlaceholder', 'Recording 4K@120FPS screen + mic…')
+      ) + '</span>';
+    }
+  }
+
   /* Boot */
   syncStars();
+  if (window.TV_I18N && typeof window.TV_I18N.onChange === 'function') {
+    window.TV_I18N.onChange(function () {
+      refreshVisibleTextsOnLangChange();
+    });
+  }
   startScene(1);
   requestAnimationFrame(tickLoop);
 })();

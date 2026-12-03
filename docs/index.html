@@ -22,6 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/extension-real.css">
   <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/i18n.js"></script>
 
   <!-- Structured Data: SoftwareApplication + FAQPage (GEO Entity Graph) -->
   <script type="application/ld+json">
@@ -116,11 +117,16 @@
         <span class="brand-ver">v1.4</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#captures" class="hide-xs">Real UI</a>
-        <a href="#platforms" class="hide-xs">Platforms</a>
-        <a href="#manual" class="hide-xs">Manual</a>
-        <a href="https://github.com/NolanEYeee/Thoughtful-Voice" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl" target="_blank" rel="noopener" class="nav-install">Add to Chrome ↗</a>
+        <a href="#captures" class="hide-xs" data-i18n="navRealUi">Real UI</a>
+        <a href="#platforms" class="hide-xs" data-i18n="navPlatforms">Platforms</a>
+        <a href="#manual" class="hide-xs" data-i18n="navManual">Manual</a>
+        <a href="https://github.com/NolanEYeee/Thoughtful-Voice" target="_blank" rel="noopener" data-i18n="navGithub">GitHub</a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh-Hant">繁</button>
+          <button type="button" class="lang-btn" data-lang="zh-Hans">简</button>
+        </div>
+        <a href="https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl" target="_blank" rel="noopener" class="nav-install" data-i18n="navInstall">Add to Chrome ↗</a>
       </nav>
     </div>
   </header>
@@ -129,11 +135,11 @@
     <section class="hero" aria-labelledby="hero-heading">
       <div class="wrap">
         <div class="hero-center">
-          <h1 id="hero-heading" class="hero-title">Raw voice &amp; 4K screen, straight into AI.</h1>
-          <p class="hero-sub">Open-source, local-first Chrome extension for Gemini, AI Studio, ChatGPT &amp; Poe. Skip speech-to-text typos and lock your Gemini model across chats.</p>
+          <h1 id="hero-heading" class="hero-title" data-i18n="heroTitle">Raw voice &amp; 4K screen, straight into AI.</h1>
+          <p class="hero-sub" data-i18n="heroSub">Open-source, local-first Chrome extension for Gemini, AI Studio, ChatGPT &amp; Poe. Skip speech-to-text typos and lock your Gemini model across chats.</p>
           <div class="hero-cta-row">
-            <a class="btn-install" href="https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl" target="_blank" rel="noopener">Install for Chrome ↗</a>
-            <a class="btn-source" href="https://github.com/NolanEYeee/Thoughtful-Voice" target="_blank" rel="noopener">Source on GitHub</a>
+            <a class="btn-install" href="https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl" target="_blank" rel="noopener" data-i18n="heroInstall">Install for Chrome ↗</a>
+            <a class="btn-source" href="https://github.com/NolanEYeee/Thoughtful-Voice" target="_blank" rel="noopener" data-i18n="heroSource">Source on GitHub</a>
           </div>
         </div>
 
@@ -153,15 +159,15 @@
           <div id="thoughtful-upload-notification" aria-live="polite"></div>
 
           <div class="stage-tabs" role="tablist" aria-label="Feature demonstrations">
-            <button type="button" class="scene-btn active" role="tab" aria-selected="true" data-scene="1">
+            <button type="button" class="scene-btn active" role="tab" aria-selected="true" data-scene="1" data-i18n="tabVoice">
               Raw Voice
               <span class="scene-bar-fill"></span>
             </button>
-            <button type="button" class="scene-btn" role="tab" aria-selected="false" data-scene="2">
+            <button type="button" class="scene-btn" role="tab" aria-selected="false" data-scene="2" data-i18n="tabScreen">
               4K Screen
               <span class="scene-bar-fill"></span>
             </button>
-            <button type="button" class="scene-btn" role="tab" aria-selected="false" data-scene="3">
+            <button type="button" class="scene-btn" role="tab" aria-selected="false" data-scene="3" data-i18n="tabLock">
               Model Lock
               <span class="scene-bar-fill"></span>
             </button>
@@ -183,11 +189,11 @@
                 <div class="mini-app">
                   <div class="mini-app-bar">
                     <span>dashboard.tsx · 3840 × 2160</span>
-                    <span>LOCAL CAPTURE</span>
+                    <span data-i18n="capLocal">LOCAL CAPTURE</span>
                   </div>
                   <div class="mini-app-body">
                     <div class="mini-metric-card">
-                      <div class="mini-k">Frame pace</div>
+                      <div class="mini-k" data-i18n="capFramePace">Frame pace</div>
                       <div class="mini-v">120 fps</div>
                       <div class="mini-bars" aria-hidden="true">
                         <span style="height:45%"></span>
@@ -202,7 +208,7 @@
                       <div class="mini-bug-row"></div>
                       <div class="mini-bug-row short"></div>
                       <div class="mini-bug-row shifted"></div>
-                      <div class="mini-bug-note">offset +12px</div>
+                      <div class="mini-bug-note" data-i18n="capOffset">offset +12px</div>
                     </div>
                   </div>
                   <div class="demo-cursor" aria-hidden="true">
@@ -231,13 +237,13 @@
               <div id="gem-composer" class="gem-composer">
                 <div id="gem-attachments" class="gem-attachments"></div>
                 <div id="gem-input-line" class="gem-input-line">
-                  <span class="gem-placeholder">Ask Gemini</span>
+                  <span class="gem-placeholder" data-i18n="compPlaceholder">Ask Gemini</span>
                 </div>
 
                 <div class="gem-toolbar">
                   <div class="gem-left-icons">
                     <button type="button" class="gem-circle-btn" aria-label="Add attachment" tabindex="-1">+</button>
-                    <span class="gem-tools-text">Tools</span>
+                    <span class="gem-tools-text" data-i18n="compTools">Tools</span>
                   </div>
 
                   <!-- REAL EXTENSION INJECTION ZONE (.trailing-actions-wrapper) -->
@@ -335,47 +341,47 @@
                       <div id="gem-dropdown-menu" class="gem-dropdown-menu" role="menu" aria-label="Gemini Model Selector">
                         <div class="gem-menu-item tv-star-host">
                           <span class="gem-menu-title">Auto</span>
-                          <span class="gem-menu-sub">Adaptive routing across tasks</span>
+                          <span class="gem-menu-sub" data-i18n="menuAutoSub">Adaptive routing across tasks</span>
                           <button type="button" class="tv-model-star-btn" data-item-type="model" data-item-name="Auto" aria-label="Lock Auto">
                             <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                           </button>
                         </div>
                         <div class="gem-menu-item tv-star-host is-hovered">
                           <span class="gem-menu-title">4 Hydrogen</span>
-                          <span class="gem-menu-sub">Balanced everyday multimodal</span>
+                          <span class="gem-menu-sub" data-i18n="menuHydroSub">Balanced everyday multimodal</span>
                           <button type="button" class="tv-model-star-btn active" data-item-type="model" data-item-name="4 Hydrogen" aria-label="Lock 4 Hydrogen">
                             <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                           </button>
                         </div>
                         <div class="gem-menu-item tv-star-host">
                           <span class="gem-menu-title">4 Neon</span>
-                          <span class="gem-menu-sub">Deep reasoning &amp; complex code</span>
+                          <span class="gem-menu-sub" data-i18n="menuNeonSub">Deep reasoning &amp; complex code</span>
                           <button type="button" class="tv-model-star-btn" data-item-type="model" data-item-name="4 Neon" aria-label="Lock 4 Neon">
                             <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                           </button>
                         </div>
                         <div class="gem-menu-sep"></div>
                         <div class="gem-menu-sub-row is-hovered">
-                          <span>Thinking level</span>
+                          <span data-i18n="menuThinking">Thinking level</span>
                           <span>›</span>
                         </div>
 
                         <!-- Nested Thinking Level Submenu -->
                         <div id="gem-submenu-flyout" class="gem-submenu-flyout" role="menu" aria-label="Thinking level">
                           <div class="gem-menu-item tv-star-host">
-                            <span class="gem-menu-title">Low</span>
+                            <span class="gem-menu-title" data-i18n="thinkLow">Low</span>
                             <button type="button" class="tv-model-star-btn" data-item-type="thinking" data-item-name="Low" aria-label="Lock Low Thinking">
                               <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
                           </div>
                           <div class="gem-menu-item tv-star-host">
-                            <span class="gem-menu-title">Medium</span>
+                            <span class="gem-menu-title" data-i18n="thinkMedium">Medium</span>
                             <button type="button" class="tv-model-star-btn" data-item-type="thinking" data-item-name="Medium" aria-label="Lock Medium Thinking">
                               <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
                           </div>
                           <div class="gem-menu-item tv-star-host is-hovered">
-                            <span class="gem-menu-title">High</span>
+                            <span class="gem-menu-title" data-i18n="thinkHigh">High</span>
                             <button type="button" class="tv-model-star-btn active" data-item-type="thinking" data-item-name="High" aria-label="Lock High Thinking">
                               <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
@@ -404,13 +410,13 @@
       <div class="wrap">
         <div class="band-head">
           <div>
-            <h2 id="captures-heading" class="band-title">Unretouched recordings in the wild.</h2>
-            <p class="band-lead">Switch between the tactile DJI Mic &amp; CRT TV modules, a minimalist native-look bar, or the local cassette archive popup.</p>
+            <h2 id="captures-heading" class="band-title" data-i18n="capHeading">Unretouched recordings in the wild.</h2>
+            <p class="band-lead" data-i18n="capLead">Switch between the tactile DJI Mic &amp; CRT TV modules, a minimalist native-look bar, or the local cassette archive popup.</p>
           </div>
           <div class="seg-switch" role="tablist" aria-label="Extension UI styles">
-            <button type="button" class="seg-btn active" data-cap="walkman">Retro Hardware</button>
-            <button type="button" class="seg-btn" data-cap="minimalist">Minimalist UI</button>
-            <button type="button" class="seg-btn" data-cap="archive">Cassette Archive</button>
+            <button type="button" class="seg-btn active" data-cap="walkman" data-i18n="capTabHardware">Retro Hardware</button>
+            <button type="button" class="seg-btn" data-cap="minimalist" data-i18n="capTabMinimal">Minimalist UI</button>
+            <button type="button" class="seg-btn" data-cap="archive" data-i18n="capTabArchive">Cassette Archive</button>
           </div>
         </div>
 
@@ -423,13 +429,13 @@
 
           <div class="gallery-side">
             <div>
-              <h3 id="gallery-title">Tactile Retro-Industrial Modules</h3>
-              <p id="gallery-desc">The exact DJI Mic ceramic mesh audio button and dual-antenna CRT TV screen recorder shown above, running live inside Gemini and ChatGPT.</p>
+              <h3 id="gallery-title" data-i18n="capWalkmanTitle">Tactile Retro-Industrial Modules</h3>
+              <p id="gallery-desc" data-i18n="capWalkmanDesc">The exact DJI Mic ceramic mesh audio button and dual-antenna CRT TV screen recorder shown above, running live inside Gemini and ChatGPT.</p>
             </div>
             <ul class="callout-list">
-              <li><span class="callout-mark">01</span><span>Pause, think, and mute mic mid-take — submit only when your full explanation is ready.</span></li>
-              <li><span class="callout-mark">02</span><span>Automatic <code>fix-webm-duration</code> patching so AI &amp; browsers seek 4K recordings accurately.</span></li>
-              <li><span class="callout-mark">03</span><span>100% Chrome local storage with chat URL provenance jump and one-click history re-insert.</span></li>
+              <li><span class="callout-mark">01</span><span data-i18n-html="callout1">Pause, think, and mute mic mid-take — submit only when your full explanation is ready.</span></li>
+              <li><span class="callout-mark">02</span><span data-i18n-html="callout2">Automatic <code>fix-webm-duration</code> patching so AI &amp; browsers seek 4K recordings accurately.</span></li>
+              <li><span class="callout-mark">03</span><span data-i18n-html="callout3">100% Chrome local storage with chat URL provenance jump and one-click history re-insert.</span></li>
             </ul>
           </div>
         </div>
@@ -441,8 +447,8 @@
       <div class="wrap">
         <div class="band-head">
           <div>
-            <h2 id="platforms-heading" class="band-title">Honest platform support.</h2>
-            <p class="band-lead">Direct native file injection wherever the AI web interface accepts raw audio and video.</p>
+            <h2 id="platforms-heading" class="band-title" data-i18n="platHeading">Honest platform support.</h2>
+            <p class="band-lead" data-i18n="platLead">Direct native file injection wherever the AI web interface accepts raw audio and video.</p>
           </div>
         </div>
 
@@ -450,39 +456,39 @@
           <div class="plat-card featured">
             <div class="plat-top">
               <span class="plat-name">Google Gemini</span>
-              <span class="plat-state">FULL + LOCK</span>
+              <span class="plat-state" data-i18n="platGemState">FULL + LOCK</span>
             </div>
-            <p class="plat-desc">Raw WAV &amp; 4K screen drop plus structure-driven Model &amp; nested Thinking Lock with Dynamic Island HUD.</p>
+            <p class="plat-desc" data-i18n="platGemDesc">Raw WAV &amp; 4K screen drop plus structure-driven Model &amp; nested Thinking Lock with Dynamic Island HUD.</p>
           </div>
 
           <div class="plat-card">
             <div class="plat-top">
               <span class="plat-name">Google AI Studio</span>
-              <span class="plat-state">RECOMMENDED</span>
+              <span class="plat-state" data-i18n="platAisState">RECOMMENDED</span>
             </div>
-            <p class="plat-desc">Direct WAV &amp; 4K@120FPS upload paired with a generous context window for long walkthroughs.</p>
+            <p class="plat-desc" data-i18n="platAisDesc">Direct WAV &amp; 4K@120FPS upload paired with a generous context window for long walkthroughs.</p>
           </div>
 
           <div class="plat-card">
             <div class="plat-top">
               <span class="plat-name">ChatGPT</span>
-              <span class="plat-state">SUPPORTED</span>
+              <span class="plat-state" data-i18n="platGptState">SUPPORTED</span>
             </div>
-            <p class="plat-desc">Inline recording and direct file attachment across chatgpt.com and chat.openai.com.</p>
+            <p class="plat-desc" data-i18n="platGptDesc">Inline recording and direct file attachment across chatgpt.com and chat.openai.com.</p>
           </div>
 
           <div class="plat-card">
             <div class="plat-top">
               <span class="plat-name">Poe</span>
-              <span class="plat-state">SUPPORTED</span>
+              <span class="plat-state" data-i18n="platPoeState">SUPPORTED</span>
             </div>
-            <p class="plat-desc">Full inline WAV voice and screen video injection strategy on poe.com.</p>
+            <p class="plat-desc" data-i18n="platPoeDesc">Full inline WAV voice and screen video injection strategy on poe.com.</p>
           </div>
         </div>
 
         <div class="plat-footnote">
-          <span><strong>Perplexity:</strong> UI controls render inline; site limits direct media uploads.</span>
-          <span><strong>Claude &amp; Grok:</strong> Currently unsupported — neither accepts raw audio/video file uploads yet.</span>
+          <span data-i18n-html="platFootPerp"><strong>Perplexity:</strong> UI controls render inline; site limits direct media uploads.</span>
+          <span data-i18n-html="platFootClaude"><strong>Claude &amp; Grok:</strong> Currently unsupported — neither accepts raw audio/video file uploads yet.</span>
         </div>
       </div>
     </section>
@@ -492,42 +498,42 @@
       <div class="wrap">
         <div class="band-head">
           <div>
-            <h2 id="manual-heading" class="band-title">Under the hood.</h2>
-            <p class="band-lead">Zero telemetry, zero external servers, open source under CC BY-NC-SA 4.0.</p>
+            <h2 id="manual-heading" class="band-title" data-i18n="manHeading">Under the hood.</h2>
+            <p class="band-lead" data-i18n="manLead">Zero telemetry, zero external servers, open source under CC BY-NC-SA 4.0.</p>
           </div>
         </div>
 
         <div class="manual-tabs" role="tablist" aria-label="Technical documentation">
-          <button type="button" class="manual-tab active" data-panel="panel-specs">Architecture &amp; Specs</button>
-          <button type="button" class="manual-tab" data-panel="panel-faq">FAQ</button>
-          <button type="button" class="manual-tab" data-panel="panel-changelog">Release Ledger (v1.0–v1.4)</button>
+          <button type="button" class="manual-tab active" data-panel="panel-specs" data-i18n="manTabSpecs">Architecture &amp; Specs</button>
+          <button type="button" class="manual-tab" data-panel="panel-faq" data-i18n="manTabFaq">FAQ</button>
+          <button type="button" class="manual-tab" data-panel="panel-changelog" data-i18n="manTabLog">Release Ledger (v1.0–v1.4)</button>
         </div>
 
         <div id="panel-specs" class="manual-panel active">
           <div class="spec-grid">
             <div class="spec-item">
-              <span class="spec-k">Audio Capture</span>
-              <div class="spec-v">Uncompressed 48kHz WAV with configurable bitrate, mid-take pause/resume, and instant mic mute.</div>
+              <span class="spec-k" data-i18n="spec1K">Audio Capture</span>
+              <div class="spec-v" data-i18n-html="spec1V">Uncompressed 48kHz WAV with configurable bitrate, mid-take pause/resume, and instant mic mute.</div>
             </div>
             <div class="spec-item">
-              <span class="spec-k">Video Capture</span>
-              <div class="spec-v">Screen + merged mic up to 4K@120FPS WebM with automatic <code>fix-webm-duration</code> metadata repair.</div>
+              <span class="spec-k" data-i18n="spec2K">Video Capture</span>
+              <div class="spec-v" data-i18n-html="spec2V">Screen + merged mic up to 4K@120FPS WebM with automatic <code>fix-webm-duration</code> metadata repair.</div>
             </div>
             <div class="spec-item">
-              <span class="spec-k">Gemini Model Guard (v1.4)</span>
-              <div class="spec-v">Structure-driven <code>data-mode-id</code> matching + nested <code>Thinking level ▶</code> lock + typing &amp; IME-safe send interception.</div>
+              <span class="spec-k" data-i18n="spec3K">Gemini Model Guard (v1.4)</span>
+              <div class="spec-v" data-i18n-html="spec3V">Structure-driven <code>data-mode-id</code> matching + nested <code>Thinking level ▶</code> lock + typing &amp; IME-safe send interception.</div>
             </div>
             <div class="spec-item">
-              <span class="spec-k">Privacy &amp; Storage</span>
-              <div class="spec-v">100% local Chrome storage. Zero backend servers, zero analytics, zero cloud relays or account walls.</div>
+              <span class="spec-k" data-i18n="spec4K">Privacy &amp; Storage</span>
+              <div class="spec-v" data-i18n-html="spec4V">100% local Chrome storage. Zero backend servers, zero analytics, zero cloud relays or account walls.</div>
             </div>
             <div class="spec-item">
-              <span class="spec-k">Permissions</span>
-              <div class="spec-v">Manifest V3 requiring only <code>storage</code> &amp; <code>unlimitedStorage</code> — no broad host nags.</div>
+              <span class="spec-k" data-i18n="spec5K">Permissions</span>
+              <div class="spec-v" data-i18n-html="spec5V">Manifest V3 requiring only <code>storage</code> &amp; <code>unlimitedStorage</code> — no broad host nags.</div>
             </div>
             <div class="spec-item">
-              <span class="spec-k">Stack &amp; License</span>
-              <div class="spec-v">Vanilla ES6+ bundled via esbuild · URL provenance history · Open source under CC BY-NC-SA 4.0.</div>
+              <span class="spec-k" data-i18n="spec6K">Stack &amp; License</span>
+              <div class="spec-v" data-i18n-html="spec6V">Vanilla ES6+ bundled via esbuild · URL provenance history · Open source under CC BY-NC-SA 4.0.</div>
             </div>
           </div>
         </div>
@@ -535,28 +541,28 @@
         <div id="panel-faq" class="manual-panel">
           <div class="faq-stack">
             <details class="faq-card" open>
-              <summary><span>How is this different from voice-to-text extensions?</span><span class="faq-plus">+</span></summary>
-              <p class="faq-a">Voice-to-text plugins transcribe speech into text, mangling code identifiers, formulas, and bilingual speech. Thoughtful Voice uploads the actual raw WAV audio or 4K screen video straight into multimodal models.</p>
+              <summary><span data-i18n="faq1Q">How is this different from voice-to-text extensions?</span><span class="faq-plus">+</span></summary>
+              <p class="faq-a" data-i18n-html="faq1A">Voice-to-text plugins transcribe speech into text, mangling code identifiers, formulas, and bilingual speech. Thoughtful Voice uploads the actual raw WAV audio or 4K screen video straight into multimodal models.</p>
             </details>
             <details class="faq-card" open>
-              <summary><span>How does v1.4 Gemini Model &amp; Thinking Lock work?</span><span class="faq-plus">+</span></summary>
-              <p class="faq-a">Open Gemini’s native model dropdown and click ★ next to your preferred model (Auto, 4 Hydrogen, 4 Neon) and Thinking level (Low, Medium, High). It never interrupts typing or IME; on Send, a Dynamic Island HUD aligns your model and dispatches cleanly.</p>
+              <summary><span data-i18n="faq2Q">How does v1.4 Gemini Model &amp; Thinking Lock work?</span><span class="faq-plus">+</span></summary>
+              <p class="faq-a" data-i18n-html="faq2A">Open Gemini’s native model dropdown and click ★ next to your preferred model (Auto, 4 Hydrogen, 4 Neon) and Thinking level (Low, Medium, High). It never interrupts typing or IME; on Send, a Dynamic Island HUD aligns your model and dispatches cleanly.</p>
             </details>
             <details class="faq-card">
-              <summary><span>Do my recordings leave my computer?</span><span class="faq-plus">+</span></summary>
-              <p class="faq-a">No external server exists. Everything lives strictly in your browser’s local Chrome Storage and is only dropped into the AI chat tab you actively submit to.</p>
+              <summary><span data-i18n="faq3Q">Do my recordings leave my computer?</span><span class="faq-plus">+</span></summary>
+              <p class="faq-a" data-i18n-html="faq3A">No external server exists. Everything lives strictly in your browser’s local Chrome Storage and is only dropped into the AI chat tab you actively submit to.</p>
             </details>
             <details class="faq-card">
-              <summary><span>Why not just use Gemini Live?</span><span class="faq-plus">+</span></summary>
-              <p class="faq-a">Gemini Live is built for rapid voice chat and cuts in whenever you pause to think or inspect code. Thoughtful Voice lets you pause, mute, and deliver a complete uninterrupted explanation with crisp 4K screen capture.</p>
+              <summary><span data-i18n="faq4Q">Why not just use Gemini Live?</span><span class="faq-plus">+</span></summary>
+              <p class="faq-a" data-i18n-html="faq4A">Gemini Live is built for rapid voice chat and cuts in whenever you pause to think or inspect code. Thoughtful Voice lets you pause, mute, and deliver a complete uninterrupted explanation with crisp 4K screen capture.</p>
             </details>
             <details class="faq-card">
-              <summary><span>Why aren’t Claude and Grok supported yet?</span><span class="faq-plus">+</span></summary>
-              <p class="faq-a">Neither web interface accepts direct audio or video file uploads yet. Once they add native media upload, support drops in via our modular platform strategy layer.</p>
+              <summary><span data-i18n="faq5Q">Why aren’t Claude and Grok supported yet?</span><span class="faq-plus">+</span></summary>
+              <p class="faq-a" data-i18n-html="faq5A">Neither web interface accepts direct audio or video file uploads yet. Once they add native media upload, support drops in via our modular platform strategy layer.</p>
             </details>
             <details class="faq-card">
-              <summary><span>Can I install without the Chrome Web Store?</span><span class="faq-plus">+</span></summary>
-              <p class="faq-a">Yes — download the release ZIP from GitHub Releases or run <code>npm install &amp;&amp; npm run build</code> and load unpacked via <code>chrome://extensions/</code>.</p>
+              <summary><span data-i18n="faq6Q">Can I install without the Chrome Web Store?</span><span class="faq-plus">+</span></summary>
+              <p class="faq-a" data-i18n-html="faq6A">Yes — download the release ZIP from GitHub Releases or run <code>npm install &amp;&amp; npm run build</code> and load unpacked via <code>chrome://extensions/</code>.</p>
             </details>
           </div>
         </div>
@@ -566,27 +572,27 @@
             <div class="rev-row">
               <span class="rev-v">v1.4</span>
               <span class="rev-d">2026-12-03</span>
-              <span class="rev-note">Structure-driven Gemini Model Lock (<code>data-mode-id</code>), two-level Thinking submenu alignment, typing &amp; IME-safe send interception, Dynamic Island HUD, and send race-condition fix.</span>
+              <span class="rev-note" data-i18n-html="rev14">Structure-driven Gemini Model Lock (<code>data-mode-id</code>), two-level Thinking submenu alignment, typing &amp; IME-safe send interception, Dynamic Island HUD, and send race-condition fix.</span>
             </div>
             <div class="rev-row">
               <span class="rev-v">v1.3</span>
               <span class="rev-d">2026-08-22</span>
-              <span class="rev-note">Introduced Gemini Model &amp; Thinking Lock, adaptive Light/Dark theme, Poe.com support, DJI-inspired retro-industrial mic module, and overlay protection.</span>
+              <span class="rev-note" data-i18n-html="rev13">Introduced Gemini Model &amp; Thinking Lock, adaptive Light/Dark theme, Poe.com support, DJI-inspired retro-industrial mic module, and overlay protection.</span>
             </div>
             <div class="rev-row">
               <span class="rev-v">v1.2</span>
               <span class="rev-d">2026-01-06</span>
-              <span class="rev-note">Official Chrome Web Store launch, Walkman controls, DOM jitter fixes, and trimmed permissions.</span>
+              <span class="rev-note" data-i18n-html="rev12">Official Chrome Web Store launch, Walkman controls, DOM jitter fixes, and trimmed permissions.</span>
             </div>
             <div class="rev-row">
               <span class="rev-v">v1.1</span>
               <span class="rev-d">2025-12-24</span>
-              <span class="rev-note">4K@120FPS screen recording, automatic WebM duration metadata repair (<code>fix-webm-duration</code>), mid-recording pause/mute, and Google AI Studio support.</span>
+              <span class="rev-note" data-i18n-html="rev11">4K@120FPS screen recording, automatic WebM duration metadata repair (<code>fix-webm-duration</code>), mid-recording pause/mute, and Google AI Studio support.</span>
             </div>
             <div class="rev-row">
               <span class="rev-v">v1.0</span>
               <span class="rev-d">2025-12-17</span>
-              <span class="rev-note">Initial release: direct WAV &amp; screen recording for Gemini and ChatGPT, 80s Walkman cassette archive popup, and local history re-insert.</span>
+              <span class="rev-note" data-i18n-html="rev10">Initial release: direct WAV &amp; screen recording for Gemini and ChatGPT, 80s Walkman cassette archive popup, and local history re-insert.</span>
             </div>
           </div>
         </div>
@@ -596,11 +602,11 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <div>Thoughtful Voice · v1.4 · Built by NolanEYeee · CC BY-NC-SA 4.0</div>
+      <div data-i18n="footerCopy">Thoughtful Voice · v1.4 · Built by NolanEYeee · CC BY-NC-SA 4.0</div>
       <div class="footer-links">
-        <a href="https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl" target="_blank" rel="noopener">Chrome Web Store</a>
-        <a href="https://github.com/NolanEYeee/Thoughtful-Voice" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/NolanEYeee/Thoughtful-Voice/blob/main/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy Policy</a>
+        <a href="https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl" target="_blank" rel="noopener" data-i18n="footerStore">Chrome Web Store</a>
+        <a href="https://github.com/NolanEYeee/Thoughtful-Voice" target="_blank" rel="noopener" data-i18n="footerGithub">GitHub</a>
+        <a href="https://github.com/NolanEYeee/Thoughtful-Voice/blob/main/PRIVACY_POLICY.md" target="_blank" rel="noopener" data-i18n="footerPrivacy">Privacy Policy</a>
         <a href="llms.txt">llms.txt</a>
       </div>
     </div>
