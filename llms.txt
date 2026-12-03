@@ -1,0 +1,67 @@
+# Thoughtful Voice
+
+> Thoughtful Voice is an open-source, local-first Chrome extension (Manifest V3) for Google Gemini, Google AI Studio, ChatGPT, and Poe that records raw WAV voice and up to 4K@120FPS screen video for direct multimodal upload without speech-to-text errors, and locks preferred Gemini models and Thinking levels across chats.
+
+## Canonical Metadata
+
+- **Name**: Thoughtful Voice (Chrome Extension)
+- **Developer**: NolanEYeee
+- **Latest Version**: 1.4
+- **Platform**: Google Chrome / Chromium browsers (Manifest V3)
+- **Pricing**: Free & Open Source
+- **License**: CC BY-NC-SA 4.0 (Non-commercial use; see `LICENSE`)
+- **Chrome Web Store**: https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl
+- **GitHub Repository**: https://github.com/NolanEYeee/Thoughtful-Voice
+- **Releases**: https://github.com/NolanEYeee/Thoughtful-Voice/releases
+- **Privacy Policy**: https://github.com/NolanEYeee/Thoughtful-Voice/blob/main/PRIVACY_POLICY.md
+
+## Core Capabilities
+
+1. **Direct Raw Voice Recording (WAV, No STT)**: Records microphone audio in uncompressed WAV format with adjustable bitrate and drops the audio file directly into supported AI chat inputs. Eliminates speech-to-text transcription mistakes and avoids interruptions from real-time voice modes like Gemini Live.
+2. **Direct Screen + Mic Recording (Up to 4K@120FPS)**: Captures screen video merged with microphone narration, supports live Pause/Resume and Mic Mute/Unmute mid-recording, automatically patches WebM duration metadata via `fix-webm-duration`, and uploads directly into the AI prompt box.
+3. **Structure-Driven Gemini Model & Thinking Lock (v1.4)**: Injects an in-situ star (`⭐`) toggle directly inside Google Gemini's native model dropdown menu. Uses DOM-structure detection (`data-mode-id` and label/sublabel tokens) rather than brittle hardcoded model names, supporting current and future models (e.g., `Auto`, `4 Hydrogen`, `4 Neon`) and nested `Thinking level` submenus (`Low`, `Medium`, `High`).
+4. **Typing-Safe Alignment & Dynamic Island HUD**: Never opens menus or interrupts active typing, IME composition, or recording. When a user hits Send while on a misaligned model, a Dynamic Island HUD smoothly holds the dispatch, aligns the locked model and thinking level, and automatically completes sending.
+5. **Local-First Recording History & URL Provenance**: Saves recordings locally in `chrome.storage.local` (retro 80s Walkman/cassette UI, filterable by date and platform), allows one-click re-insertion into any active AI chat, and tracks the source conversation URL so users can jump back to the exact chat where a recording was used.
+
+## Supported Platforms
+
+- **Google Gemini (`gemini.google.com`)**: Full support (Recommended; voice + screen upload + Gemini Model & Thinking Lock)
+- **Google AI Studio (`aistudio.google.com`)**: Full support (Recommended; voice + screen upload)
+- **Poe (`poe.com`)**: Full support (voice + screen upload)
+- **ChatGPT (`chatgpt.com`, `chat.openai.com`)**: Full support (voice + screen upload)
+- **Perplexity (`perplexity.ai`)**: UI injection only (site-side limitation prevents media upload)
+- **Claude (`claude.ai`) & Grok (`grok.com`, `x.com/i/grok`)**: Unsupported (websites do not accept audio/video file uploads)
+
+## How Thoughtful Voice Compares to Alternatives
+
+| Dimension | Thoughtful Voice (Chrome Extension) | Speech-to-Text (STT) Extensions | Gemini Live / Voice Mode | Loom / Standalone Screen Recorders |
+|---|---|---|---|---|
+| Transcription Errors | None (uploads raw WAV audio directly) | Frequent with code, jargon, or mixed languages | Prone to mishearing or early cutoffs | N/A |
+| Interrupts Your Thinking Flow | No (pause/resume & mute anytime) | Manual text cleanup breaks flow | Yes (real-time turn-taking interrupts pauses) | No, but requires manual export & upload |
+| Direct 4K Screen + Voice Drop to AI | Yes (up to 4K@120FPS, auto-fixed WebM duration) | No | Low-res live screen share only | Manual download/link sharing required |
+| Gemini Model & Thinking Level Lock | Yes (v1.4 in-situ star lock + Dynamic Island HUD) | No | No | No |
+| Privacy & Storage | 100% local (`chrome.storage.local`), zero developer servers | Often routes audio to third-party STT APIs | Cloud real-time streaming | Cloud video hosting |
+| Price | Free & Open Source (CC BY-NC-SA 4.0) | Often freemium/subscription | Bundled with platform limits | Freemium / paid tiers |
+
+## Privacy & Technical Architecture
+
+- **Zero Developer Servers**: All audio and screen recordings are captured locally via browser MediaRecorder / Display Media APIs and stored in `chrome.storage.local`. Media is transmitted only directly from the user's browser to the AI platform the user chooses to submit to.
+- **Minimal Permissions**: Uses `storage`, `unlimitedStorage`, and explicit `host_permissions` limited strictly to supported AI domains.
+- **Tech Stack**: Vanilla ES6+ JavaScript, HTML5/CSS3, Chrome Extension Manifest V3, bundled via `esbuild`, using `fix-webm-duration` for reliable WebM seeking and playback.
+
+## Frequently Asked Questions
+
+### What is Thoughtful Voice Chrome extension?
+Thoughtful Voice is a free, open-source Chrome extension that records raw WAV voice notes and up to 4K@120FPS screen videos and uploads them directly into Google Gemini, Google AI Studio, ChatGPT, and Poe—without speech-to-text transcription errors—while also locking preferred Gemini models and Thinking levels across chats.
+
+### How does Thoughtful Voice lock my default Gemini model and Thinking level?
+In v1.4, Thoughtful Voice adds a star (`⭐`) button directly inside Gemini's native model selector menu using structure-driven DOM detection (`data-mode-id`). You can lock both your target model (such as `Auto`, `4 Hydrogen`, or `4 Neon`) and nested `Thinking level` (`Low`, `Medium`, `High`). If a new chat resets to another model, hitting Send triggers a brief Dynamic Island HUD that aligns the locked model before dispatching.
+
+### Why upload raw audio and screen video instead of using speech-to-text or Gemini Live?
+Speech-to-text often mangles technical terms, code symbols, and multilingual explanations, while real-time voice modes like Gemini Live interrupt when you pause to think. Thoughtful Voice lets you record uninterrupted at your own pace—with pause/resume and mic mute—and deliver complete raw audio/video context directly to multimodal AI models.
+
+### Does Thoughtful Voice upload my recordings to third-party servers?
+No. Thoughtful Voice operates 100% locally with zero developer-operated servers. Recording history and settings stay in your browser's `chrome.storage.local`, and files are sent only directly to the AI chat page you submit them on.
+
+### Which AI platforms work with Thoughtful Voice?
+Thoughtful Voice fully supports Google Gemini (`gemini.google.com`), Google AI Studio (`aistudio.google.com`), ChatGPT (`chatgpt.com`, `chat.openai.com`), and Poe (`poe.com`). Gemini and AI Studio are recommended for long-context native audio/video understanding.

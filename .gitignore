@@ -20,6 +20,9 @@ Thumbs.db
 # Agent workflows and configurations
 .agent/
 
+# Private local-only notes, launch kits, and drafts (never commit)
+_private/
+
 # Logs
 *.log
 npm-debug.log*

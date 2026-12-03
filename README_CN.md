@@ -4,32 +4,34 @@
 
 ![Thoughtful Voice Banner](docs/screenshots/Thoughtful_Voice_promotional_banner_narrow.jpg)
 
-**为 Gemini 和 ChatGPT 提供口述錄音和屏幕录制功能**
+**开源、本地优先的口述 WAV 录音、4K 屏幕录制与 Gemini 模型锁定扩展（支持 Gemini、AI Studio、ChatGPT、Poe）**
 
-录制口述錄音或屏幕內容，直接提交给 AI - 不会识别错误，不会被打断。
+录制原声 WAV 语音或最高 4K@120FPS 屏幕内容直接提交给 AI —— 零转写错误、不被实时对话打断，并跨对话锁定偏好的 Gemini 模型与思考深度。
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome-Web%20Store-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.0-blue.svg?style=for-the-badge)](https://github.com/NolanEYeee/Thoughtful-Voice/releases)
+[![Version](https://img.shields.io/badge/Version-1.4-blue.svg?style=for-the-badge)](https://github.com/NolanEYeee/Thoughtful-Voice/releases)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Donate-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/nolaneyeee)
 
-[功能特性](#-功能特性) • [平台支持](#-平台支持) • [安装指南](#-安装指南) • [使用场景](#-使用场景) • [开发指南](#-开发指南)
+[功能特性](#-功能特性) • [方案对比](#-方案对比) • [平台支持](#-平台支持) • [安装指南](#-安装指南) • [使用场景](#-使用场景) • [常见问题](#-常见问题) • [开发指南](#-开发指南)
 
 [English](README.md) | 简体中文 | [繁體中文](README_TC.md)
 
 </div>
 
 
-## 🎯 关于 Thoughtful Voice - 深思熟慮的語音模式
+## 🎯 关于 Thoughtful Voice - 深思熟虑的语音模式
 
 <img src="icons/icon128.png" align="right" width="120" style="margin-left: 20px;">
 
-AI 語音輸入和實時屏幕共享都有局限性：
-- 即便 AI 語音輸入也會識別錯誤，需要手動修正
-- 實時屏幕共享會打斷你的講解思路
-- 複雜任務用文字很難描述清楚
+> **Thoughtful Voice** 是一款开源、本地优先的 Chrome 扩展程序，专为 **Google Gemini、Google AI Studio、ChatGPT 与 Poe** 打造：支持原声 WAV 录音与最高 4K@120FPS 屏幕录制并一键直传多模态 AI（免语音转文字误差、不被实时对话打断），同时内置 Gemini 模型与思考深度（Thinking level）原位锁定功能。
 
-這個插件讓你先錄製口述錄音和屏幕內容，然後作為完整的包提交。AI 處理的是你的原始語音和視頻，保持完整上下文，不會被打斷。
+AI 语音输入和实时屏幕共享都有结构性局限：
+- 语音转文字（STT）遇到代码、专有名词或中英夹杂容易识别错误，仍需手动修正
+- 实时语音与屏幕共享（如 Gemini Live）会在你停顿思考时打断讲解思路
+- 复杂的视觉或操作流程单靠文字描述既慢又容易遗漏细节
+
+**Thoughtful Voice Chrome 扩展程序** 让你按自己的节奏在本地完成录音与录屏，再作为一个完整包裹直接提交给多模态 AI —— 无任何开发者服务器，并持续锁定你偏好的 Gemini 模型。
 
 ## 📸 截图展示
 
@@ -70,20 +72,31 @@ AI 語音輸入和實時屏幕共享都有局限性：
 
 | 功能 | 说明 |
 |------|------|
-| 🎤 口述錄音 | WAV 格式，可调比特率，支持本地下載保存，自动上传 |
-| 📹 屏幕录制 | 最高 4K@120FPS，可调比特率，支持本地下載保存，自动修正时长元数据 |
-| 🔒 Gemini 模型锁定 | 原生下拉菜单原位 ⭐ 锁定模型与思考模式 |
+| 🎤 口述录音 | WAV 格式，可调比特率，支持本地下载保存，自动上传 |
+| 📹 屏幕录制 | 最高 4K@120FPS，可调比特率，支持本地下载保存，自动修正时长元数据 |
+| 🔒 Gemini 模型锁定 | 原生下拉菜单原位 ⭐ 锁定模型与思考深度 |
 | 🔄 历史插入 | 从历史记录中重新上传旧录音/视频至当前 AI 页面，无需重复录制 |
 | 🎨 复古界面 | 80 年代随身听风格，磁带/CRT 设计，按日期平台浏览 |
 | ⚙️ 自定义设置 | 视频/音频质量参数，默认提示词，自动保存偏好 |
 | 🔍 智能溯源 | 自动追踪录制来源与对话 URL，点击标识即可一键跳转回 AI 聊天现场 |
 
-### 🔒 Gemini 模型与思考模式原位锁定
+### 🔒 Gemini 模型与思考深度原位锁定（v1.4）
 
-> 解决每次开启新对话都被重置模型的困扰，始终以您偏好的模型与思考模式作答。
+> 解决每次开启新对话都被重置模型的困扰，跨对话与刷新页面均保持您偏好的模型与思考深度。
 
-- **原位星标锁定**：直接在 Gemini 官方下拉菜单中为 **Pro / Flash / Lite** 与 **思考模式（Extended Thinking）** 点亮 ⭐，偏好独立解耦记忆。
-- **过渡期安全拦截与灵动岛**：若当前模型未对齐，发送时将自动触发轻量拦截并唤起灵动岛 HUD。在后台完成模型与思考模式对齐的短暂过渡期内，发送按钮将处于保护性 disabled 状态并短暂停留焦点，确保绝不以错误模型抢跑发出，对齐完成后自动恢复并完成发送。
+- **结构驱动原位星标锁定**：直接在 Gemini 官方下拉菜单中点亮 ⭐ 锁定偏好。v1.4 改用 DOM 结构识别（`data-mode-id` 与标签 Token）取代写死的旧版模型关键字，支持 `Auto`、`4 Hydrogen`、`4 Neon` 及未来新模型，并完整支持双层 `Thinking level` 子菜单（`Low` / `Medium` / `High`）。
+- **打字安全对齐与灵动岛 HUD**：内置打字、中文输入法（IME）与录制中防打扰保护，后台绝不乱开菜单抢焦点。若当前模型未对齐，按下发送时会唤起灵动岛 HUD 短暂拦截、完成模型与思考深度对齐后自动发送，绝不以错的模型抢跑。
+
+## ⚖️ 方案对比
+
+| 对比维度 | Thoughtful Voice（Chrome 扩展） | 传统语音转文字（STT）扩展 | Gemini Live / 实时语音模式 | Loom / 独立录屏工具 |
+|---|---|---|---|---|
+| **转写错误率** | 零转写误差（直接上传原声 WAV） | 遇代码、专有名词、中英夹杂常出错 | 容易听错或提早截断 | 不适用 |
+| **思考流畅度** | 零打断（随时暂停／恢复、静音） | 需频繁手动改错字打断思路 | 停顿思考时容易被 AI 抢话打断 | 不打断，但需手动导出上传 |
+| **4K 录屏＋语音直传 AI** | 一键直传（最高 4K@120FPS，自动修复 WebM 时长） | 不支持 | 仅低画质实时共享 | 需手动下载或贴链接 |
+| **Gemini 模型与思考锁定** | 原位 ⭐ 锁定＋灵动岛切换保护 | 不支持 | 不支持 | 不支持 |
+| **隐私与存储** | 100% 本地（`chrome.storage.local`），零开发者服务器 | 常需经第三方 STT API 云端处理 | 云端实时串流 | 云端视频托管 |
+| **价格** | 免费开源（`CC BY-NC-SA 4.0`） | 多为免费增值／订阅制 | 受平台额度限制 | 免费增值／付费分级 |
 
 ## 🌐 平台支持
 
@@ -98,7 +111,7 @@ AI 語音輸入和實時屏幕共享都有局限性：
 | Claude | claude.ai | ❌ 不支持 (无法上传音视频) |
 | Grok | x.com/i/grok grok.com | ❌ 不支持 (无法上传音视频) |
 
-**⭐ 推荐 Gemini**：Gemini 原生支持超長上下文，多模态输入（音频+视频），且上下文非常大方，难以达到限制。
+**⭐ 推荐 Gemini**：Gemini 原生支持超长上下文，多模态输入（音频+视频），且上下文非常大方，难以达到限制。
 
 ## 🚀 安装指南
 
@@ -173,6 +186,22 @@ AI 語音輸入和實時屏幕共享都有局限性：
 
 **示例：** 展示凌乱的下载文件夹，说明你希望按类型自动整理文件。
 
+## ❓ 常见问题
+
+**如何跨新对话锁定默认的 Gemini 模型与思考深度？**
+在 Gemini 原生模型下拉菜单（以及双层 `Thinking level` 子菜单中的 `Low`、`Medium`、`High`）点击 Thoughtful Voice 注入的 ⭐ 星标按钮即可。v1.4 采用 DOM 结构识别（`data-mode-id`），兼容 `Auto`、`4 Hydrogen`、`4 Neon` 及未来新模型。若新对话重置成其他模型，按下发送时会触发灵动岛 HUD 自动对齐后再发出。
+
+**Thoughtful Voice 与一般语音转文字（STT）扩展或 Gemini Live 有何不同？**
+语音转文字在遇到代码、缩写或中英夹杂时经常识别出错；Gemini Live 则会在你停顿思考时打断发言。Thoughtful Voice 让你以自己的节奏录制原声 WAV 或最高 4K@120FPS 屏幕视频（支持中途暂停与静音），录完后直接提交给多模态 AI。
+
+**Thoughtful Voice 会将我的录音或录屏上传到开发者服务器吗？**
+不会。Thoughtful Voice 采用 100% 本地优先架构，没有任何开发者服务器。所有录制文件、历史记录与设置都仅存储于你浏览器的 `chrome.storage.local`，并只在你提交时直接传送至所选 AI 平台。
+
+**可以重复使用过去的录音，或找回当时发送的 AI 对话吗？**
+可以。点击扩展图标打开复古随身听历史界面，即可按日期或平台筛选记录，一键重新插入至当前 AI 对话框，或点击溯源标记直接跳回当初发送的 AI 聊天窗口。
+
+**为何屏幕录制要内置 `fix-webm-duration`？**
+Chrome 原生 `MediaRecorder` 产生的 WebM 视频默认缺少时长标头，可能导致无法拖动进度条或被 AI 平台解析异常。Thoughtful Voice 会在本地上传前自动修复 WebM 时长元数据。
 
 ## 🛠️ 开发指南
 
@@ -208,7 +237,7 @@ node build.js
 ## 🐛 已知问题
 
 - **WebM 时长**：使用 `fix-webm-duration` 库自动修复
-- **平台变化**：AI 平台可能会更新其 UI；我們會尽量保持扩展同步更新
+- **平台变化**：AI 平台可能会更新其 UI；我们会尽量保持扩展同步更新
 - **Perplexity 上传问题**：截至 2025/12/19，Perplexity 官方站点存在无法上传音频和视频文件的故障（非插件问题）。插件已支持按钮注入，但站点可能无法处理文件。
 - **Grok / Claude 支持**：由于 Grok / Claude 官方网站目前完全不支持任何音频或视频文件的上传，因此该平台目前无法适配。
 
@@ -230,7 +259,7 @@ node build.js
 
 - GitHub: [@NolanEYeee](https://github.com/NolanEYeee)
 - Twitter/X: [@owoNonlan](https://x.com/owoNonlan)
-- 項目鏈結：[https://github.com/NolanEYeee/Thoughtful-Voice](https://github.com/NolanEYeee/Thoughtful-Voice)
+- 项目链接：[https://github.com/NolanEYeee/Thoughtful-Voice](https://github.com/NolanEYeee/Thoughtful-Voice)
 
 <div align="center">
 

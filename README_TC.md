@@ -4,16 +4,16 @@
 
 ![Thoughtful Voice Banner](docs/screenshots/Thoughtful_Voice_promotional_banner_narrow.jpg)
 
-**為 Gemini 和 ChatGPT 提供口述錄音和螢幕錄製功能**
+**開源、本地優先的口述 WAV 錄音、4K 螢幕錄製與 Gemini 模型鎖定擴展（支援 Gemini、AI Studio、ChatGPT、Poe）**
 
-錄製口述錄音或螢幕內容，直接提交給 AI - 不會識別錯誤，不會被打斷。
+錄製原聲 WAV 語音或最高 4K@120FPS 螢幕內容直接提交給 AI —— 零轉寫錯誤、不被即時對話打斷，並跨對話鎖定偏好的 Gemini 模型與思考深度。
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome-Web%20Store-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/jpcnegghcigeekjdaiakedigfdhkmpdl)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.0-blue.svg?style=for-the-badge)](https://github.com/NolanEYeee/Thoughtful-Voice/releases)
+[![Version](https://img.shields.io/badge/Version-1.4-blue.svg?style=for-the-badge)](https://github.com/NolanEYeee/Thoughtful-Voice/releases)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Donate-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/nolaneyeee)
 
-[功能特性](#-功能特性) • [平台支持](#-平台支持) • [安裝指南](#-安裝指南) • [使用場景](#-使用場景) • [開發指南](#-開發指南)
+[功能特性](#-功能特性) • [方案對比](#-方案對比) • [平台支持](#-平台支持) • [安裝指南](#-安裝指南) • [使用場景](#-使用場景) • [常見問題](#-常見問題) • [開發指南](#-開發指南)
 
 [English](README.md) | [简体中文](README_CN.md) | 繁體中文
 
@@ -24,12 +24,14 @@
 
 <img src="icons/icon128.png" align="right" width="120" style="margin-left: 20px;">
 
-AI 語音輸入和實時螢幕共享都有局限性：
-- 即便 AI 語音輸入也會識別錯誤，需要手動修正
-- 實時螢幕共享會打斷你的講解思路
-- 複雜任務用文字很難描述清楚
+> **Thoughtful Voice** 是一款開源、本地優先的 Chrome 擴展程序，專為 **Google Gemini、Google AI Studio、ChatGPT 與 Poe** 打造：支援原聲 WAV 錄音與最高 4K@120FPS 螢幕錄製並一鍵直傳多模態 AI（免語音轉文字誤差、不被即時對話打斷），同時內建 Gemini 模型與思考深度（Thinking level）原位鎖定功能。
 
-這個插件讓你先錄製口述錄音和螢幕內容，然後作為完整的包提交。AI 處理的是你的原始語音和影片，保持完整上下文，不會被打斷。
+AI 語音輸入和實時螢幕共享都有結構性局限：
+- 語音轉文字（STT）遇到程式碼、專有名詞或中英夾雜容易識別錯誤，仍須手動修正
+- 實時語音與螢幕共享（如 Gemini Live）會在你停頓思考時打斷講解思路
+- 複雜的視覺或操作流程單靠文字描述既慢又容易遺漏細節
+
+**Thoughtful Voice Chrome 擴展程序** 讓你按自己的節奏在本地完成錄音與錄屏，再作為一個完整包裹直接提交給多模態 AI —— 無任何開發者伺服器，並持續鎖定你偏好的 Gemini 模型。
 
 ## 📸 截圖展示
 
@@ -78,12 +80,23 @@ AI 語音輸入和實時螢幕共享都有局限性：
 | ⚙️ 自定義設置 | 影片/音訊質量參數，預設提示詞，自動保存偏好 |
 | 🔍 智能溯源 | 自動追蹤錄製來源與對話 URL，點擊標識即可一鍵跳轉回 AI 聊天現場 |
 
-### 🔒 Gemini 模型與思考模式原位鎖定
+### 🔒 Gemini 模型與思考深度原位鎖定（v1.4）
 
-> 解決每次開啟新對話都被重置模型的困擾，始終以您偏好的模型與思考模式作答。
+> 解決每次開啟新對話都被重置模型的困擾，跨對話與重新整理頁面均保持您偏好的模型與思考深度。
 
-- **原位星標鎖定**：直接在 Gemini 官方下拉選單中為 **Pro / Flash / Lite** 與 **思考模式（Extended Thinking）** 點亮 ⭐，偏好獨立解耦記憶。
-- **過渡期安全攔截與靈動島**：若當前模型未對齊，發送時將自動觸發輕量攔截並喚起靈動島 HUD。在後台完成模型與思考模式對齊的短暫過渡期內，發送按鈕將處於保護性 disabled 狀態並短暫轉移焦點，確保絕不以錯誤模型搶跑發出，對齊完成後自動恢復並完成最終發送。
+- **結構驅動原位星標鎖定**：直接在 Gemini 官方下拉選單中點亮 ⭐ 鎖定偏好。v1.4 改用 DOM 結構識別（`data-mode-id` 與標籤 Token）取代寫死的舊版模型關鍵字，支援 `Auto`、`4 Hydrogen`、`4 Neon` 及未來新模型，並完整支援雙層 `Thinking level` 子選單（`Low` / `Medium` / `High`）。
+- **打字安全對齊與靈動島 HUD**：內建打字、中文輸入法（IME）與錄製中防打擾保護，背景絕不亂開選單搶焦點。若當前模型未對齊，按下發送時會喚起靈動島 HUD 短暫攔截、完成模型與思考深度對齊後自動發送，絕不以錯的模型搶跑。
+
+## ⚖️ 方案對比
+
+| 對比維度 | Thoughtful Voice（Chrome 擴展） | 傳統語音轉文字（STT）擴展 | Gemini Live / 即時語音模式 | Loom / 獨立錄屏工具 |
+|---|---|---|---|---|
+| **轉寫錯誤率** | 零轉寫誤差（直接上傳原聲 WAV） | 遇程式碼、專有名詞、中英夾雜常出錯 | 容易聽錯或提早截斷 | 不適用 |
+| **思考流暢度** | 零打斷（隨時暫停／恢復、靜音） | 需頻繁手動改錯字打斷思路 | 停頓思考時容易被 AI 搶話打斷 | 不打斷，但需手動匯出上傳 |
+| **4K 錄屏＋語音直傳 AI** | 一鍵直傳（最高 4K@120FPS，自動修復 WebM 時長） | 不支援 | 僅低畫質即時共享 | 需手動下載或貼連結 |
+| **Gemini 模型與思考鎖定** | 原位 ⭐ 鎖定＋靈動島切換保護 | 不支援 | 不支援 | 不支援 |
+| **私隱與儲存** | 100% 本地（`chrome.storage.local`），零開發者伺服器 | 常需經第三方 STT API 雲端處理 | 雲端即時串流 | 雲端影片託管 |
+| **價格** | 免費開源（`CC BY-NC-SA 4.0`） | 多為免費增值／訂閱制 | 受平台額度限制 | 免費增值／付費分級 |
 
 ## 🌐 平台支持
 
@@ -173,6 +186,22 @@ AI 語音輸入和實時螢幕共享都有局限性：
 
 **示例：** 展示凌亂的下載資料夾，說明你希望按類型自動整理文件。
 
+## ❓ 常見問題
+
+**如何跨新對話鎖定預設的 Gemini 模型與思考深度？**
+在 Gemini 原生模型下拉選單（以及雙層 `Thinking level` 子選單中的 `Low`、`Medium`、`High`）點擊 Thoughtful Voice 注入的 ⭐ 星標按鈕即可。v1.4 採用 DOM 結構識別（`data-mode-id`），相容 `Auto`、`4 Hydrogen`、`4 Neon` 及未來新模型。若新對話重置成其他模型，按下發送時會觸發靈動島 HUD 自動對齊後再發出。
+
+**Thoughtful Voice 與一般語音轉文字（STT）擴展或 Gemini Live 有何不同？**
+語音轉文字在遇到程式碼、縮寫或中英夾雜時經常識別出錯；Gemini Live 則會在你停頓思考時打斷發言。Thoughtful Voice 讓你以自己的節奏錄製原聲 WAV 或最高 4K@120FPS 螢幕影片（支援中途暫停與靜音），錄完後直接提交給多模態 AI。
+
+**Thoughtful Voice 會將我的錄音或錄屏上傳到開發者伺服器嗎？**
+不會。Thoughtful Voice 採用 100% 本地優先架構，沒有任何開發者伺服器。所有錄製檔案、歷史紀錄與設定都僅儲存於你瀏覽器的 `chrome.storage.local`，並只在你提交時直接傳送至所選 AI 平台。
+
+**可以重複使用過去的錄音，或找回當時發送的 AI 對話嗎？**
+可以。點擊擴展圖示打開復古隨身聽歷史介面，即可按日期或平台篩選紀錄，一鍵重新插入至當前 AI 對話框，或點擊溯源標記直接跳回當初發送的 AI 聊天視窗。
+
+**為何螢幕錄製要內建 `fix-webm-duration`？**
+Chrome 原生 `MediaRecorder` 產生的 WebM 影片預設缺少時長標頭，可能導致無法拖曳進度條或被 AI 平台解析異常。Thoughtful Voice 會在本地上傳前自動修復 WebM 時長元數據。
 
 ## 🛠️ 開發指南
 
