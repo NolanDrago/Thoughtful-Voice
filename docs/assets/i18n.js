@@ -15,13 +15,13 @@
     navGithub: 'GitHub',
     navInstall: 'Add to Chrome ↗',
 
-    heroTitle: 'Raw voice & 4K screen, straight into AI.',
-    heroSub: 'Open-source, local-first Chrome extension for Gemini, AI Studio, ChatGPT & Poe. Skip speech-to-text typos and lock your Gemini model across chats.',
+    heroTitle: 'Speak naturally, lock your model.',
+    heroSub: 'Open-source, local-first Chrome extension for Gemini, AI Studio, ChatGPT & Poe. Send raw voice without STT typos—and keep your Gemini model locked across chats.',
     heroInstall: 'Install for Chrome ↗',
     heroSource: 'Source on GitHub',
 
     tabVoice: 'Raw Voice',
-    tabScreen: '4K Screen',
+    tabScreen: 'Screen',
     tabLock: 'Model Lock',
 
     capLocal: 'LOCAL CAPTURE',
@@ -160,13 +160,13 @@
     navGithub: 'GitHub',
     navInstall: '加到 Chrome ↗',
 
-    heroTitle: '原聲語音與 4K 錄屏，直接送進 AI。',
-    heroSub: '開源、本地優先的 Chrome 擴充功能，支援 Gemini、AI Studio、ChatGPT 與 Poe。免語音轉文字錯字，跨對話鎖定 Gemini 模型與思考深度。',
+    heroTitle: '自然開口說，模型穩穩鎖定。',
+    heroSub: '開源、本地優先的 Chrome 擴充功能，支援 Gemini、AI Studio、ChatGPT 與 Poe。原聲直傳免轉字錯字，跨對話鎖定 Gemini 模型與思考深度。',
     heroInstall: '安裝 Chrome 擴充 ↗',
     heroSource: 'GitHub 原始碼',
 
     tabVoice: '原聲錄音',
-    tabScreen: '4K 錄屏',
+    tabScreen: '螢幕畫面',
     tabLock: '模型鎖定',
 
     capLocal: '本地錄製',
@@ -299,13 +299,13 @@
     navGithub: 'GitHub',
     navInstall: '添加到 Chrome ↗',
 
-    heroTitle: '原声语音与 4K 录屏，直接送进 AI。',
-    heroSub: '开源、本地优先的 Chrome 扩展程序，支持 Gemini、AI Studio、ChatGPT 与 Poe。告别语音转文字错字，跨对话锁定 Gemini 模型与思考深度。',
+    heroTitle: '自然开口说，模型稳稳锁定。',
+    heroSub: '开源、本地优先的 Chrome 扩展程序，支持 Gemini、AI Studio、ChatGPT 与 Poe。原声直传免转字错字，跨对话锁定 Gemini 模型与思考深度。',
     heroInstall: '安装 Chrome 扩展 ↗',
     heroSource: 'GitHub 源码',
 
     tabVoice: '原声录音',
-    tabScreen: '4K 录屏',
+    tabScreen: '屏幕画面',
     tabLock: '模型锁定',
 
     capLocal: '本地录制',
