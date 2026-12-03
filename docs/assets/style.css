@@ -255,6 +255,7 @@ img { display: block; max-width: 100%; }
 .scene-btn {
   position: relative;
   border: 0;
+  outline: none;
   background: transparent;
   color: var(--ink-3);
   padding: 6px 14px;
@@ -262,7 +263,11 @@ img { display: block; max-width: 100%; }
   font-size: 13px;
   font-weight: 500;
   overflow: hidden;
-  transition: color 0.16s ease, background 0.16s ease;
+  transition: color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.scene-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(234, 75, 0, 0.35);
 }
 
 .scene-btn:hover {
@@ -283,56 +288,68 @@ img { display: block; max-width: 100%; }
   right: 8px;
   bottom: 0;
   height: 2px;
-  width: 0%;
-  max-width: calc(100% - 16px);
   background: var(--accent);
   border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
 }
 
-/* Main Stage Canvas */
+/* Main Stage Canvas — Layered Warm-Paper Depth + Locked Height (Zero Layout Jump) */
 .gem-body {
   position: relative;
-  min-height: 360px;
-  padding: 26px 32px 28px;
+  height: 444px;
+  padding: 76px 36px 32px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 20px;
-  background: #ffffff;
+  background:
+    radial-gradient(ellipse 80% 58% at 50% 0%, rgba(255, 255, 255, 0.78) 0%, rgba(245, 242, 236, 0) 70%),
+    radial-gradient(rgba(22, 22, 21, 0.036) 1px, transparent 1px),
+    #f5f2ec;
+  background-size: 100% 100%, 22px 22px, 100% 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 12px 28px rgba(22, 22, 21, 0.025);
 }
 
 .gem-thread {
-  width: min(720px, 100%);
+  width: min(680px, 100%);
   margin: 0 auto;
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 14px;
   position: relative;
-  min-height: 175px;
+  min-height: 0;
+  padding-bottom: 2px;
 }
 
 /* Authentic Chat Messages */
 .chat-bubble-user {
   align-self: flex-end;
-  max-width: 76%;
-  background: #f0f4f9;
+  max-width: 74%;
+  background: #ffffff;
   color: #1f1f1f;
   padding: 11px 16px;
   border-radius: 18px 18px 4px 18px;
-  font-size: 14px;
+  border: 1px solid rgba(22, 22, 21, 0.075);
+  box-shadow: 0 3px 10px rgba(22, 22, 21, 0.04);
+  font-size: 13.5px;
   line-height: 1.5;
   display: none;
   opacity: 0;
-  transform: translateY(12px) scale(0.97);
-  transition: transform 0.38s var(--spring), opacity 0.22s ease;
+  will-change: transform, opacity;
+  transition:
+    background-color 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
 }
 
 .chat-bubble-user.show {
   display: block;
   opacity: 1;
-  transform: translateY(0) scale(1);
+  animation: bubbleUserIn 0.36s var(--ease-out) both;
 }
 
 .chat-bubble-user.is-held {
@@ -341,14 +358,31 @@ img { display: block; max-width: 100%; }
   border: 1.5px solid #d97706;
   background: #fffbeb;
   box-shadow: 0 10px 26px rgba(217, 119, 6, 0.14);
-  transform: translateY(-6px);
-  animation: holdTremble 0.22s linear infinite;
+  animation:
+    holdCatch 0.34s var(--ease-out) both,
+    holdPulse 1.25s ease-in-out 0.34s infinite;
 }
 
-@keyframes holdTremble {
-  0%, 100% { transform: translate(0, -6px); }
-  25% { transform: translate(-1.5px, -6.5px); }
-  75% { transform: translate(1.5px, -5.5px); }
+@keyframes bubbleUserIn {
+  0% { opacity: 0; transform: translateY(10px) scale(0.975); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes holdCatch {
+  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+  65% { opacity: 1; transform: translateY(-6px) scale(1.008); }
+  100% { opacity: 1; transform: translateY(-4px) scale(1); }
+}
+
+@keyframes holdPulse {
+  0%, 100% {
+    transform: translateY(-4px) scale(1);
+    box-shadow: 0 8px 22px rgba(217, 119, 6, 0.12);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.005);
+    box-shadow: 0 12px 28px rgba(217, 119, 6, 0.22);
+  }
 }
 
 .held-note {
@@ -360,44 +394,67 @@ img { display: block; max-width: 100%; }
   font-weight: 600;
 }
 
+.user-wav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 7px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #161615;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
 .chat-bubble-ai {
   align-self: flex-start;
-  max-width: 84%;
+  max-width: 82%;
   display: none;
-  gap: 11px;
+  gap: 12px;
   align-items: flex-start;
   opacity: 0;
-  transform: translateY(8px);
-  transition: transform 0.35s var(--ease-out), opacity 0.22s ease;
+  will-change: transform, opacity;
 }
 
 .chat-bubble-ai.show {
   display: flex;
   opacity: 1;
-  transform: translateY(0);
+  animation: bubbleAiIn 0.38s var(--ease-out) both;
+}
+
+@keyframes bubbleAiIn {
+  0% { opacity: 0; transform: translateY(9px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 .ai-spark-avatar {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: #f0f4f9;
+  background: #ffffff;
+  border: 1px solid rgba(22, 22, 21, 0.08);
+  box-shadow: 0 2px 6px rgba(22, 22, 21, 0.05);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   color: #1a73e8;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .ai-spark-avatar.is-interrupted {
   background: #fef2f2;
+  border-color: #fecaca;
   color: #dc2626;
 }
 
 .ai-msg-text {
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.58;
   color: #1f1f1f;
+  padding-top: 2px;
 }
 
 .ai-msg-text.is-interrupted {
@@ -412,10 +469,11 @@ img { display: block; max-width: 100%; }
 .chat-bubble-user code {
   font-family: var(--font-mono);
   font-size: 12px;
-  background: #e8eef6;
-  padding: 1px 5px;
-  border-radius: 4px;
-  color: #0b57d0;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(22, 22, 21, 0.10);
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #1f1f1f;
 }
 
 /* --------------------------------------------------------------------------
@@ -430,13 +488,18 @@ img { display: block; max-width: 100%; }
   background: #f7f6f2;
   border: 1px dashed rgba(22, 22, 21, 0.24);
   position: relative;
-  transform-origin: 50% 112%;
-  transition: transform 0.56s var(--spring), opacity 0.34s ease, border-color 0.25s ease;
+  transform-origin: 50% 108%;
+  will-change: transform, opacity;
+  transition:
+    transform 0.46s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.25s ease,
+    background-color 0.25s ease;
 }
 
 .capture-sheet.show {
   display: block;
-  animation: sheetRise 0.36s var(--spring);
+  animation: sheetRise 0.42s var(--ease-out) both;
 }
 
 .capture-sheet.locked {
@@ -445,12 +508,13 @@ img { display: block; max-width: 100%; }
 }
 
 .capture-sheet.fold-in {
-  transform: translateY(115px) scale(0.26, 0.16);
+  animation: none;
+  transform: translateY(86px) scale(0.32, 0.2);
   opacity: 0;
 }
 
 @keyframes sheetRise {
-  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+  0% { opacity: 0; transform: translateY(10px) scale(0.975); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -657,7 +721,7 @@ img { display: block; max-width: 100%; }
    AUTHENTIC GEMINI PROMPT COMPOSER + SEEKABLE WEBM CHIP
    -------------------------------------------------------------------------- */
 .gem-composer-wrap {
-  width: min(720px, 100%);
+  width: min(680px, 100%);
   margin: 0 auto;
   position: relative;
 }
@@ -665,9 +729,12 @@ img { display: block; max-width: 100%; }
 .gem-composer {
   position: relative;
   border-radius: 26px;
-  background: #f0f4f9;
-  border: 1px solid #e1e6ed;
-  padding: 14px 16px 12px 20px;
+  background: #ffffff;
+  border: 1px solid rgba(22, 22, 21, 0.09);
+  box-shadow:
+    0 12px 32px rgba(22, 22, 21, 0.065),
+    0 2px 6px rgba(22, 22, 21, 0.035);
+  padding: 15px 16px 12px 20px;
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
@@ -677,8 +744,10 @@ img { display: block; max-width: 100%; }
 
 .gem-composer.is-active-focus {
   background: #ffffff;
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 20px rgba(22, 22, 21, 0.05);
+  border-color: rgba(22, 22, 21, 0.16);
+  box-shadow:
+    0 16px 38px rgba(22, 22, 21, 0.085),
+    0 2px 8px rgba(22, 22, 21, 0.04);
 }
 
 .gem-composer.impact-pop {
@@ -695,11 +764,19 @@ img { display: block; max-width: 100%; }
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
   margin-bottom: 0;
-  transition: margin 0.2s ease;
+  transition:
+    max-height 0.34s var(--ease-out),
+    margin-bottom 0.34s var(--ease-out),
+    opacity 0.22s ease;
 }
 
 .gem-attachments.has-files {
+  max-height: 76px;
+  opacity: 1;
   margin-bottom: 10px;
 }
 
@@ -709,14 +786,15 @@ img { display: block; max-width: 100%; }
   gap: 10px;
   padding: 7px 13px 7px 8px;
   border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #d9e0ea;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-  animation: fileDropIn 0.36s var(--spring);
+  background: #f7f5f0;
+  border: 1px solid rgba(22, 22, 21, 0.09);
+  box-shadow: 0 1px 2px rgba(22, 22, 21, 0.03);
+  will-change: transform, opacity;
+  animation: fileDropIn 0.34s var(--ease-out) both;
 }
 
 @keyframes fileDropIn {
-  0% { opacity: 0; transform: translateY(-14px) scale(1.06); }
+  0% { opacity: 0; transform: translateY(-6px) scale(0.97); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -779,30 +857,37 @@ img { display: block; max-width: 100%; }
 }
 
 .webm-scrub-fill {
+  display: block;
   height: 100%;
-  width: 54%;
+  width: 100%;
   border-radius: 99px;
   background: #1a73e8;
-  position: relative;
-  animation: scrubGlide 3.4s ease-in-out infinite alternate;
+  transform-origin: left center;
+  will-change: transform;
+  animation: scrubFillGlide 3.4s ease-in-out infinite alternate;
 }
 
-.webm-scrub-fill::after {
-  content: '';
+.webm-scrub-thumb {
   position: absolute;
-  right: -4px;
+  left: -4px;
   top: 50%;
-  transform: translateY(-50%);
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #1a73e8;
   box-shadow: 0 0 0 2px #ffffff;
+  will-change: transform;
+  animation: scrubThumbGlide 3.4s ease-in-out infinite alternate;
 }
 
-@keyframes scrubGlide {
-  0% { width: 22%; }
-  100% { width: 78%; }
+@keyframes scrubFillGlide {
+  0% { transform: scaleX(0.22); }
+  100% { transform: scaleX(0.78); }
+}
+
+@keyframes scrubThumbGlide {
+  0% { transform: translate3d(18.5px, -50%, 0); }
+  100% { transform: translate3d(65.5px, -50%, 0); }
 }
 
 .webm-ok-tag {
@@ -1186,7 +1271,7 @@ img { display: block; max-width: 100%; }
 @media (max-width: 640px) {
   .wrap, .topbar-inner, .footer-inner { width: calc(100% - 28px); }
   .nav-links .hide-xs, .gem-tools-text { display: none; }
-  .gem-body { padding: 18px 14px 16px; min-height: 350px; }
+  .gem-body { padding: 70px 14px 18px; height: auto; min-height: 400px; }
   .mini-app-body { grid-template-columns: 1fr; }
   .gem-submenu-flyout { right: 12px; bottom: 150px; }
   .platform-grid, .spec-grid { grid-template-columns: 1fr; }

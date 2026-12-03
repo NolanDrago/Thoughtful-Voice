@@ -42,12 +42,13 @@
   var starBtns = win.querySelectorAll('.tv-model-star-btn');
   var sceneBtns = win.querySelectorAll('.scene-btn');
 
-  var SCENE_MS = { 1: 9200, 2: 7400, 3: 7800 };
+  var SCENE_MS = { 1: 10400, 2: 8600, 3: 7800 };
   var currentScene = 1;
   var autoPlaying = true;
   var sceneStart = 0;
   var timers = [];
-  var waveInterval = null;
+  var waveRaf = null;
+  var fileClearTimer = null;
   var recInterval = null;
   var recSeconds = 0;
 
@@ -73,7 +74,8 @@
   function clearTimers() {
     timers.forEach(clearTimeout);
     timers = [];
-    if (waveInterval) { clearInterval(waveInterval); waveInterval = null; }
+    if (waveRaf) { cancelAnimationFrame(waveRaf); waveRaf = null; }
+    if (fileClearTimer) { clearTimeout(fileClearTimer); fileClearTimer = null; }
     if (recInterval) { clearInterval(recInterval); recInterval = null; }
   }
 
@@ -96,9 +98,24 @@
 
   function hideDynamicIsland() { lockPill.classList.remove('show'); }
 
-  function setFiles(html) {
-    attachments.innerHTML = html || '';
-    attachments.classList.toggle('has-files', Boolean(html));
+  function setFiles(html, immediate) {
+    if (fileClearTimer) { clearTimeout(fileClearTimer); fileClearTimer = null; }
+    if (html) {
+      attachments.innerHTML = html;
+      void attachments.offsetHeight;
+      attachments.classList.add('has-files');
+    } else if (immediate || !attachments.classList.contains('has-files')) {
+      attachments.classList.remove('has-files');
+      attachments.innerHTML = '';
+    } else {
+      attachments.classList.remove('has-files');
+      fileClearTimer = setTimeout(function () {
+        if (!attachments.classList.contains('has-files')) {
+          attachments.innerHTML = '';
+        }
+        fileClearTimer = null;
+      }, 340);
+    }
   }
 
   function tr(key, fallback, vars) {
@@ -134,7 +151,7 @@
           '<span class="gem-file-name">screen_capture_4k120.webm</span>' +
           '<span class="webm-scrub-row">' +
             '<span>00:00</span>' +
-            '<span class="webm-scrub-track"><span class="webm-scrub-fill"></span></span>' +
+            '<span class="webm-scrub-track"><span class="webm-scrub-fill"></span><span class="webm-scrub-thumb"></span></span>' +
             '<span>' + dur + '</span>' +
             '<span class="webm-ok-tag">' + tr('chipSeekable', '· Seekable') + '</span>' +
           '</span>' +
@@ -147,7 +164,13 @@
     aiAvatar.classList.toggle('is-interrupted', Boolean(interrupted));
     aiMsg.classList.toggle('is-interrupted', Boolean(interrupted));
     if (html) aiMsg.innerHTML = html;
-    aiBubble.classList.toggle('show', Boolean(visible));
+    if (visible) {
+      aiBubble.classList.remove('show');
+      void aiBubble.offsetWidth;
+      aiBubble.classList.add('show');
+    } else {
+      aiBubble.classList.remove('show');
+    }
   }
 
   function bounceComposer() {
@@ -163,28 +186,39 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       var fill = b.querySelector('.scene-bar-fill');
-      if (fill) fill.style.width = '0%';
+      if (fill) fill.style.transform = 'scaleX(0)';
     });
   }
 
   function startWaveAnim() {
-    if (waveInterval) clearInterval(waveInterval);
-    waveInterval = setInterval(function () {
-      audioWaves.forEach(function (bar) {
-        bar.style.height = (4 + Math.floor(Math.random() * 17)) + 'px';
+    if (waveRaf) cancelAnimationFrame(waveRaf);
+    var t0 = performance.now();
+    function frame(now) {
+      var t = (now - t0) * 0.0065;
+      audioWaves.forEach(function (bar, i) {
+        var env = 0.55 + 0.45 * Math.sin((i + 0.5) / audioWaves.length * Math.PI);
+        var w = 0.5 + 0.34 * Math.sin(t * 1.45 + i * 0.85) + 0.16 * Math.cos(t * 2.7 - i * 1.3);
+        var s = Math.max(0.22, Math.min(1, 0.2 + w * env * 0.82));
+        bar.style.transform = 'scaleY(' + s.toFixed(3) + ')';
       });
-    }, 105);
+      waveRaf = requestAnimationFrame(frame);
+    }
+    waveRaf = requestAnimationFrame(frame);
   }
 
   function freezeWaveAnim() {
-    if (waveInterval) { clearInterval(waveInterval); waveInterval = null; }
-    var pts = [11, 16, 8, 19, 13, 7, 15, 10, 6];
-    audioWaves.forEach(function (bar, i) { bar.style.height = pts[i % pts.length] + 'px'; });
+    if (waveRaf) { cancelAnimationFrame(waveRaf); waveRaf = null; }
+    var pts = [0.58, 0.86, 0.44, 0.96, 0.70, 0.38, 0.80, 0.54, 0.34];
+    audioWaves.forEach(function (bar, i) {
+      bar.style.transform = 'scaleY(' + pts[i % pts.length] + ')';
+    });
   }
 
   function stopWaveAnim() {
-    if (waveInterval) { clearInterval(waveInterval); waveInterval = null; }
-    audioWaves.forEach(function (bar) { bar.style.height = '4px'; });
+    if (waveRaf) { cancelAnimationFrame(waveRaf); waveRaf = null; }
+    audioWaves.forEach(function (bar) {
+      bar.style.transform = 'scaleY(0.22)';
+    });
   }
 
   function showUploadNotif(mode, descText) {
@@ -237,7 +271,7 @@
     win.classList.remove('is-intercepting');
     hideDynamicIsland();
     hideUploadNotif();
-    setFiles('');
+    setFiles('', true);
     inputLine.innerHTML = '<span class="gem-placeholder">Ask Gemini</span>';
     userBubble.className = 'chat-bubble-user';
     userBubble.innerHTML = '';
@@ -255,7 +289,7 @@
     autoPlaying = false;
     sceneBtns.forEach(function (b) {
       var fill = b.querySelector('.scene-bar-fill');
-      if (fill) fill.style.width = '0%';
+      if (fill) fill.style.transform = 'scaleX(0)';
     });
   }
 
@@ -300,15 +334,28 @@
       showUploadNotif('uploading', tr('notifEncodingWav', 'Encoding 48kHz WAV...'));
     });
 
-    later(6800, function () {
+    later(6500, function () {
       showUploadNotif('complete', tr('notifWavAttached', 'voice_48khz.wav attached'));
       setFiles(buildWavChip('00:03'));
       inputLine.innerHTML = tr('s1DropPrompt', 'Patch this audio explanation directly.');
       bounceComposer();
-      setAiBubble(true, tr('s1AiReply', 'Understood natively from raw audio — patching <code>fix-webm-duration</code> on the <code>Blob</code> inside <code>useEffect</code>.'), false);
     });
 
-    later(8700, hideUploadNotif);
+    later(7750, function () {
+      hideUploadNotif();
+      sendBtn.classList.remove('hit-press');
+      void sendBtn.offsetWidth;
+      sendBtn.classList.add('hit-press');
+      setFiles('');
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('compPlaceholder', 'Ask Gemini') + '</span>';
+      composer.classList.remove('is-active-focus');
+      userBubble.className = 'chat-bubble-user show';
+      userBubble.innerHTML = '<span class="user-wav-pill">WAV · 00:03</span>' + tr('s1DropPrompt', 'Patch this audio explanation directly.');
+    });
+
+    later(8350, function () {
+      setAiBubble(true, tr('s1AiReply', 'Understood natively from raw audio — patching <code>fix-webm-duration</code> on the <code>Blob</code> inside <code>useEffect</code>.'), false);
+    });
   }
 
   function playScene2() {
@@ -350,10 +397,22 @@
       setFiles(buildWebmChip('00:08'));
       inputLine.innerHTML = tr('s2DropPrompt', 'Fix the alignment shift I pointed to at 00:05.');
       bounceComposer();
-      setAiBubble(true, tr('s2AiReply', 'Seekable 4K@120FPS <code>WebM</code> dropped straight into chat — zero Loom link or re-export.'), false);
     });
 
-    later(6600, hideUploadNotif);
+    later(5650, function () {
+      hideUploadNotif();
+      sendBtn.classList.remove('hit-press');
+      void sendBtn.offsetWidth;
+      sendBtn.classList.add('hit-press');
+      setFiles('');
+      inputLine.innerHTML = '<span class="gem-placeholder">' + tr('compPlaceholder', 'Ask Gemini') + '</span>';
+      userBubble.className = 'chat-bubble-user show';
+      userBubble.innerHTML = '<span class="user-wav-pill">4K · 00:08</span>' + tr('s2DropPrompt', 'Fix the alignment shift I pointed to at 00:05.');
+    });
+
+    later(6200, function () {
+      setAiBubble(true, tr('s2AiReply', 'Seekable 4K@120FPS <code>WebM</code> dropped straight into chat — zero Loom link or re-export.'), false);
+    });
   }
 
   function syncStars() {
@@ -455,9 +514,9 @@
   function tickLoop(now) {
     if (autoPlaying) {
       var dur = SCENE_MS[currentScene];
-      var pct = Math.min(100, ((now - sceneStart) / dur) * 100);
+      var ratio = Math.min(1, Math.max(0, (now - sceneStart) / dur));
       var fill = win.querySelector('.scene-btn[data-scene="' + currentScene + '"] .scene-bar-fill');
-      if (fill) fill.style.width = pct + '%';
+      if (fill) fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
       if (now - sceneStart >= dur) {
         startScene(currentScene >= 3 ? 1 : currentScene + 1);
       }

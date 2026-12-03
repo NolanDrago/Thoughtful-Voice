@@ -1751,15 +1751,33 @@ html.dark-theme,
 
 /* Stage-specific polish so real extension widgets sit seamlessly in the 1:1 Gemini window */
 .gemini-window .tv-lock-pill {
-  top: 60px !important;
+  top: 66px !important;
   z-index: 40 !important;
 }
 .gemini-window #thoughtful-upload-notification {
-  top: 60px;
+  top: 66px;
+  left: auto;
+  right: 22px;
+  min-width: 204px;
+  transform: translateY(-10px) scale(0.96);
+  transform-origin: top right;
   z-index: 45;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(22, 22, 21, 0.09);
+  box-shadow:
+    0 12px 26px rgba(22, 22, 21, 0.08),
+    0 2px 6px rgba(22, 22, 21, 0.04);
+}
+.gemini-window #thoughtful-upload-notification.visible {
+  transform: translateY(0) scale(1);
+}
+.gemini-window #thoughtful-upload-notification.visible:hover {
+  transform: translateY(-1px) scale(1);
+}
+.gemini-window #thoughtful-upload-notification.hiding {
+  transform: translateY(-8px) scale(0.97);
 }
 .gemini-window #thoughtful-upload-notification::before,
 .gemini-window #thoughtful-upload-notification .notif-icon-wrap::after {
@@ -1788,4 +1806,42 @@ html.dark-theme,
   align-items: center;
   gap: 4px;
   overflow: visible !important;
+}
+/* Stage animation smoothness: clean non-overshoot sidecar close + GPU waveform */
+.gemini-window .audio-sidecar {
+  overflow: hidden;
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s ease;
+}
+.gemini-window .audio-module.recording .audio-sidecar {
+  transition:
+    width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease;
+}
+.gemini-window .screen-sidecar {
+  overflow: hidden;
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s ease;
+}
+.gemini-window .screen-module.recording .screen-sidecar {
+  transition:
+    width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease;
+}
+.gemini-window .screen-module {
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gemini-window .wave-bar-v12 {
+  height: 18px;
+  transform: scaleY(0.22);
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform 0.14s ease-out;
+}
+.gemini-window .audio-module.recording:not(.paused) .wave-bar-v12 {
+  transition: none;
 }
