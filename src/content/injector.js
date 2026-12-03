@@ -49,12 +49,14 @@ export class Injector {
 
     createButton() {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.id = 'thoughtful-voice-btn';
         btn.innerHTML = '🎙️';
         btn.className = 'ai-voice-btn';
         btn.title = 'Record audio';
 
-        btn.onclick = async () => {
+        btn.onclick = async (e) => {
+            e.stopPropagation();
             // If screen recording, control mic
             if (this.isScreenRecording) {
                 this.toggleMicDuringScreenRecording();
@@ -76,12 +78,14 @@ export class Injector {
 
     createScreenRecordButton() {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.id = 'ai-screen-recorder-btn';
         btn.innerHTML = '📺';
         btn.className = 'ai-voice-btn';
         btn.title = 'Record screen';
 
-        btn.onclick = async () => {
+        btn.onclick = async (e) => {
+            e.stopPropagation();
             // Screen: click = start/stop
             if (this.isScreenRecording) {
                 await this.stopScreenRecording();
@@ -97,13 +101,15 @@ export class Injector {
 
     createPauseButton() {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.id = 'ai-pause-btn';
         btn.innerHTML = this.icons.pause;
         btn.className = 'ai-voice-btn pause-btn';
         btn.title = 'Pause';
         btn.classList.add('hidden');
 
-        btn.onclick = () => {
+        btn.onclick = (e) => {
+            e.stopPropagation();
             if (this.isRecording) {
                 this.toggleRecordingPause();
             } else if (this.isScreenRecording) {
@@ -158,7 +164,8 @@ export class Injector {
 
         // Main click handler (start/stop)
         const audioMain = module.querySelector('.audio-main');
-        audioMain.onclick = async () => {
+        audioMain.onclick = async (e) => {
+            e.stopPropagation();
             if (this.isScreenRecording) {
                 this.toggleMicDuringScreenRecording();
                 return;
@@ -233,7 +240,8 @@ export class Injector {
 
         // Main click handler (start/stop)
         const screenMain = module.querySelector('.screen-main');
-        screenMain.onclick = async () => {
+        screenMain.onclick = async (e) => {
+            e.stopPropagation();
             if (this.isScreenRecording) {
                 await this.stopScreenRecording();
             } else {

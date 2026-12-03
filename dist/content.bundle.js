@@ -1145,11 +1145,13 @@
         // ========== Simple UI Button Creation ==========
         createButton() {
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.id = "thoughtful-voice-btn";
           btn.innerHTML = "\u{1F399}\uFE0F";
           btn.className = "ai-voice-btn";
           btn.title = "Record audio";
-          btn.onclick = async () => {
+          btn.onclick = async (e) => {
+            e.stopPropagation();
             if (this.isScreenRecording) {
               this.toggleMicDuringScreenRecording();
               return;
@@ -1166,11 +1168,13 @@
         }
         createScreenRecordButton() {
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.id = "ai-screen-recorder-btn";
           btn.innerHTML = "\u{1F4FA}";
           btn.className = "ai-voice-btn";
           btn.title = "Record screen";
-          btn.onclick = async () => {
+          btn.onclick = async (e) => {
+            e.stopPropagation();
             if (this.isScreenRecording) {
               await this.stopScreenRecording();
             } else {
@@ -1183,12 +1187,14 @@
         }
         createPauseButton() {
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.id = "ai-pause-btn";
           btn.innerHTML = this.icons.pause;
           btn.className = "ai-voice-btn pause-btn";
           btn.title = "Pause";
           btn.classList.add("hidden");
-          btn.onclick = () => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
             if (this.isRecording) {
               this.toggleRecordingPause();
             } else if (this.isScreenRecording) {
@@ -1237,7 +1243,8 @@
             </div>
         `;
           const audioMain = module.querySelector(".audio-main");
-          audioMain.onclick = async () => {
+          audioMain.onclick = async (e) => {
+            e.stopPropagation();
             if (this.isScreenRecording) {
               this.toggleMicDuringScreenRecording();
               return;
@@ -1305,7 +1312,8 @@
             </div>
         `;
           const screenMain = module.querySelector(".screen-main");
-          screenMain.onclick = async () => {
+          screenMain.onclick = async (e) => {
+            e.stopPropagation();
             if (this.isScreenRecording) {
               await this.stopScreenRecording();
             } else {
@@ -3828,14 +3836,91 @@
           this.modelManager = new GeminiModelManager();
           this.modelManager.init();
         }
+        // ========== Helper Methods ==========
+        /**
+         * Check if an element is inside navigation/sidebar or a temporary popup.
+         * Prevents matching sidebar conversation items whose titles contain "mic" or "voice"
+         * (e.g., a chat titled "Thoughtful-Voice ...").
+         * NOTE: Must never match document.body (which carries classes like "chat-app-side-nav-open"
+         * and "sidenav-mavatar-migration-enabled").
+         * @param {HTMLElement} element
+         * @returns {boolean}
+         */
+        _isExcludedElement(element) {
+          if (!element || !(element instanceof Element)) return true;
+          if (this._isTemporaryPopup(element)) return true;
+          const excludedSelector = [
+            "bard-sidenav",
+            "side-navigation-content",
+            "side-nav-action-button",
+            "conversations-list",
+            "conversation-list-item",
+            ".conversation-items-container",
+            ".conversations-container",
+            '[data-test-id="actions-menu-button"]',
+            "nav",
+            "aside",
+            '[role="navigation"]'
+          ].join(", ");
+          const excludedAncestor = element.closest(excludedSelector);
+          return Boolean(
+            excludedAncestor && excludedAncestor !== document.body && excludedAncestor !== document.documentElement
+          );
+        }
+        /**
+         * Find the prompt input container so button lookups stay strictly inside the chat input box
+         * @returns {HTMLElement|null}
+         */
+        _getInputContainer() {
+          const inputArea = this.getInputElement();
+          if (inputArea) {
+            const container = inputArea.closest(
+              ".text-input-field, fieldset.input-area-fieldset, .input-area, input-area-v2, .input-area-container, input-container, fieldset, form"
+            );
+            if (container && !this._isExcludedElement(container) && container.querySelector("button")) {
+              return container;
+            }
+            const buttonAncestor = this._findParent(inputArea, (el) => {
+              if (this._isExcludedElement(el)) return false;
+              if (el === document.body || el === document.documentElement) return false;
+              return el.querySelectorAll("button").length >= 1;
+            }, 8);
+            if (buttonAncestor) {
+              return buttonAncestor;
+            }
+          }
+          const directContainer = document.querySelector(
+            ".text-input-field, fieldset.input-area-fieldset, .input-area, input-area-v2, .input-area-container, input-container"
+          );
+          if (directContainer && !this._isExcludedElement(directContainer)) {
+            return directContainer;
+          }
+          return null;
+        }
+        /**
+         * Find the first non-excluded element matching selectors in strict priority order
+         * (Unlike comma-separated querySelector, earlier selectors always take precedence over DOM order)
+         * @param {ParentNode} root
+         * @param {string[]} selectors
+         * @returns {HTMLElement|null}
+         */
+        _queryFirstValid(root, selectors) {
+          if (!root) return null;
+          for (const selector of selectors) {
+            const matches = root.querySelectorAll(selector);
+            for (const el of matches) {
+              if (!this._isExcludedElement(el)) {
+                return el;
+              }
+            }
+          }
+          return null;
+        }
         // ========== Required Implementations ==========
         async waitForDOM() {
           return new Promise((resolve) => {
             const check = () => {
-              const micButton = document.querySelector('.speech_dictation_mic_button, [class*="mic-button"], button[aria-label*="mic" i], button[aria-label*="voice" i]');
-              const toolsContainer = document.querySelector(".toolbox-drawer-button-container");
-              const textbox = document.querySelector('[role="textbox"]');
-              if (micButton && !this._isTemporaryPopup(micButton) || toolsContainer && !this._isTemporaryPopup(toolsContainer) || textbox) {
+              if (this.getInjectionTarget() || this.getInputElement()) {
                 console.log("Thoughtful Voice: Gemini DOM elements ready for injection");
                 resolve();
                 return;
@@ -3846,60 +3931,105 @@
           });
         }
         getInjectionTarget() {
-          console.log("Thoughtful Voice: Looking for Gemini injection target...");
-          const micButton = document.querySelector('.speech_dictation_mic_button, button[aria-label*="mic" i], button[aria-label*="voice" i], [class*="mic-button"]');
-          if (micButton?.parentElement && !this._isTemporaryPopup(micButton)) {
-            console.log("Thoughtful Voice: Found native mic button, injecting alongside it");
+          const inputContainer = this._getInputContainer();
+          const searchRoot = inputContainer || document.querySelector("main, chat-window") || document;
+          const trailingActions = this._queryFirstValid(searchRoot, [
+            ".trailing-actions-wrapper"
+          ]);
+          if (trailingActions) {
+            const modelPicker = trailingActions.querySelector(
+              ":scope > .model-picker-container, :scope > bard-mode-switcher"
+            );
             return {
-              container: micButton.parentElement,
-              insertBefore: micButton
+              container: trailingActions,
+              insertBefore: modelPicker || trailingActions.firstElementChild || null
             };
           }
-          const toolsContainer = document.querySelector(".toolbox-drawer-button-container");
-          if (toolsContainer?.parentElement && !this._isTemporaryPopup(toolsContainer)) {
-            console.log("Thoughtful Voice: Found Tools button container");
+          const modelPickerFallback = this._queryFirstValid(searchRoot, [
+            ".model-picker-container",
+            "bard-mode-switcher"
+          ]);
+          if (modelPickerFallback?.parentElement && !this._isExcludedElement(modelPickerFallback.parentElement)) {
+            return {
+              container: modelPickerFallback.parentElement,
+              insertBefore: modelPickerFallback
+            };
+          }
+          const toolsContainer = this._queryFirstValid(searchRoot, [".toolbox-drawer-button-container"]);
+          if (toolsContainer?.parentElement && !this._isExcludedElement(toolsContainer.parentElement)) {
             return {
               container: toolsContainer.parentElement,
               insertBefore: toolsContainer.nextSibling
             };
           }
-          const actionButtonsRow = document.querySelector('[class*="action-button-row"], [class*="input-area-tools"]');
-          if (actionButtonsRow && !this._isTemporaryPopup(actionButtonsRow)) {
-            console.log("Thoughtful Voice: Found action buttons row");
+          const actionButtonsRow = this._queryFirstValid(searchRoot, [
+            '[class*="action-button-row"]',
+            '[class*="input-area-tools"]',
+            ".input-buttons-wrapper-bottom",
+            ".leading-actions-wrapper"
+          ]);
+          if (actionButtonsRow) {
             return {
               container: actionButtonsRow,
               insertBefore: null
             };
           }
-          const uploadButtons = document.querySelectorAll('.upload-card-button, [class*="upload-button"]');
+          let micButton = this._queryFirstValid(searchRoot, [
+            ".speech_dictation_mic_button",
+            'button[class*="mic-button"]',
+            'gem-icon-button[class*="mic-button"]'
+          ]);
+          if (!micButton && inputContainer) {
+            micButton = this._queryFirstValid(inputContainer, [
+              'button[aria-label*="dictate" i]',
+              'button[aria-label*="microphone" i]',
+              'button[aria-label*="mic" i]',
+              'button[aria-label*="\u9EA5\u514B\u98A8"]',
+              'button[aria-label*="\u9EA6\u514B\u98CE"]',
+              'button[aria-label*="voice" i]',
+              'button[aria-label*="\u8A9E\u97F3"]',
+              'button[aria-label*="\u8BED\u97F3"]'
+            ]);
+          }
+          if (micButton?.parentElement && !this._isExcludedElement(micButton.parentElement)) {
+            return {
+              container: micButton.parentElement,
+              insertBefore: micButton
+            };
+          }
+          const uploadButtons = searchRoot.querySelectorAll('.upload-card-button, [class*="upload-button"]');
           for (const btn of uploadButtons) {
-            if (!this._isTemporaryPopup(btn)) {
+            if (!this._isExcludedElement(btn)) {
               const parent = this._findParent(btn, (el) => {
-                if (this._isTemporaryPopup(el)) return false;
+                if (this._isExcludedElement(el)) return false;
                 const buttonChildren = el.querySelectorAll('button, [role="button"]');
                 return buttonChildren.length > 1;
               });
-              if (parent && !this._isTemporaryPopup(parent)) {
-                console.log("Thoughtful Voice: Found common parent with multiple buttons");
+              if (parent && !this._isExcludedElement(parent)) {
                 return { container: parent, insertBefore: null };
               }
-              if (btn.parentElement && !this._isTemporaryPopup(btn.parentElement)) {
-                console.log("Thoughtful Voice: Using persistent upload button parent as fallback");
+              if (btn.parentElement && !this._isExcludedElement(btn.parentElement)) {
                 return { container: btn.parentElement, insertBefore: null };
               }
             }
           }
           const inputArea = this.getInputElement();
-          if (inputArea?.parentElement && !this._isTemporaryPopup(inputArea)) {
-            console.log("Thoughtful Voice: Using textbox container as last resort");
-            const target = inputArea.closest('.input-area-container, .input-wrapper, rich-textarea, [class*="input-area"]') || inputArea.parentElement.parentElement || document.body;
-            return { container: target, insertBefore: null };
+          if (inputArea?.parentElement && !this._isExcludedElement(inputArea)) {
+            const target = inputContainer || inputArea.closest('.input-area-container, .input-wrapper, rich-textarea, [class*="input-area"]') || inputArea.parentElement.parentElement;
+            if (target && !this._isExcludedElement(target)) {
+              return { container: target, insertBefore: null };
+            }
           }
-          console.warn("Thoughtful Voice: No suitable injection target found for Gemini");
           return null;
         }
         getInputElement() {
-          return document.querySelector('[role="textbox"]');
+          return this._queryFirstValid(document, [
+            'rich-textarea [role="textbox"]',
+            'input-area-v2 [role="textbox"]',
+            '.input-area [role="textbox"]',
+            '[role="textbox"][contenteditable="true"]',
+            '[role="textbox"]'
+          ]);
         }
         // ========== Optional Overrides ==========
         getUploadStrategies() {
