@@ -57,6 +57,28 @@ async function release() {
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 4) + '\n', 'utf8');
     fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
 
+    const indexPath = 'docs/index.html';
+    if (fs.existsSync(indexPath)) {
+        let html = fs.readFileSync(indexPath, 'utf8');
+        html = html.replace(/("softwareVersion"\s*:\s*")[^"]+(")/, `$1${newVersion}$2`);
+        html = html.replace(/(<span class="brand-ver">)v[^<]+(<\/span>)/, `$1v${newVersion}$2`);
+        fs.writeFileSync(indexPath, html, 'utf8');
+    }
+
+    const i18nPath = 'docs/assets/i18n.js';
+    if (fs.existsSync(i18nPath)) {
+        let i18n = fs.readFileSync(i18nPath, 'utf8');
+        i18n = i18n.replace(/(footerCopy\s*:\s*'Thoughtful Voice · v)[^']+(')/g, `$1${newVersion}$2`);
+        fs.writeFileSync(i18nPath, i18n, 'utf8');
+    }
+
+    const llmsPath = 'docs/llms.txt';
+    if (fs.existsSync(llmsPath)) {
+        let llms = fs.readFileSync(llmsPath, 'utf8');
+        llms = llms.replace(/(\(Manifest V3,\s*v)[^)]+(\))/i, `$1${newVersion}$2`);
+        fs.writeFileSync(llmsPath, llms, 'utf8');
+    }
+
     if (fs.existsSync('CHANGELOG.md')) {
         const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
         if (!changelog.includes(`## [${newVersion}]`)) {

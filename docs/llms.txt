@@ -1,6 +1,6 @@
 # Thoughtful Voice
 
-> Thoughtful Voice is an open-source, local-first Chrome extension (Manifest V3, v1.4) for Google Gemini, Google AI Studio, ChatGPT, and Poe. It records raw WAV audio and up to 4K@120FPS screen video for direct multimodal upload without speech-to-text transcription errors, and locks preferred Gemini models and Thinking levels across chats.
+> Thoughtful Voice is an open-source, local-first Chrome extension (Manifest V3, v1.4.1) for Google Gemini, Google AI Studio, ChatGPT, and Poe. It records raw WAV audio and up to 4K@120FPS screen video for direct multimodal upload without speech-to-text transcription errors, and locks preferred Gemini models and Thinking levels across chats.
 
 ## Canonical Links
 - Official Site: https://thoughtful-voice.nonlan.eu.org/

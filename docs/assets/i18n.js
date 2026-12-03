@@ -139,7 +139,7 @@
     rev11: '4K@120FPS screen recording, automatic WebM duration metadata repair (<code>fix-webm-duration</code>), mid-recording pause/mute, and Google AI Studio support.',
     rev10: 'Initial release: direct WAV &amp; screen recording for Gemini and ChatGPT, 80s Walkman cassette archive popup, and local history re-insert.',
 
-    footerCopy: 'Thoughtful Voice · v1.4 · Built by NolanEYeee · CC BY-NC-SA 4.0',
+    footerCopy: 'Thoughtful Voice · v1.4.1 · Built by NolanEYeee · CC BY-NC-SA 4.0',
     footerStore: 'Chrome Web Store',
     footerGithub: 'GitHub',
     footerPrivacy: 'Privacy Policy'
@@ -280,7 +280,7 @@
     rev11: '支援 4K@120FPS 螢幕錄影、自動修復 WebM 時長元數據（<code>fix-webm-duration</code>）、錄製中暫停／靜音與 Google AI Studio 支援。',
     rev10: '首次發布：支援 Gemini 與 ChatGPT 原聲 WAV 與螢幕錄製、80 年代隨身聽卡帶歷史彈窗與一鍵重插。',
 
-    footerCopy: 'Thoughtful Voice · v1.4 · 由 NolanEYeee 打造 · CC BY-NC-SA 4.0',
+    footerCopy: 'Thoughtful Voice · v1.4.1 · 由 NolanEYeee 打造 · CC BY-NC-SA 4.0',
     footerStore: 'Chrome 線上應用程式商店',
     footerGithub: 'GitHub',
     footerPrivacy: '隱私政策'
@@ -419,7 +419,7 @@
     rev11: '支持 4K@120FPS 屏幕录影、自动修复 WebM 时长元数据（<code>fix-webm-duration</code>）、录制中暂停／静音与 Google AI Studio 支持。',
     rev10: '首次发布：支持 Gemini 与 ChatGPT 原声 WAV 与屏幕录制、80 年代随身听磁带历史弹窗与一键重插。',
 
-    footerCopy: 'Thoughtful Voice · v1.4 · 由 NolanEYeee 打造 · CC BY-NC-SA 4.0',
+    footerCopy: 'Thoughtful Voice · v1.4.1 · 由 NolanEYeee 打造 · CC BY-NC-SA 4.0',
     footerStore: 'Chrome 应用商店',
     footerGithub: 'GitHub',
     footerPrivacy: '隐私政策'
