@@ -5058,9 +5058,6 @@
           });
         }
         getInjectionTarget() {
-          if (this._hasOverlayHost()) {
-            return null;
-          }
           const lightInput = document.querySelector(
             '.ProseMirror[contenteditable="true"], [role="textbox"][contenteditable="true"], textarea[placeholder], textarea'
           );

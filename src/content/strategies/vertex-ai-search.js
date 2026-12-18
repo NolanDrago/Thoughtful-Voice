@@ -136,10 +136,6 @@ export class VertexAISearchStrategy extends BaseStrategy {
     }
 
     getInjectionTarget() {
-        if (this._hasOverlayHost()) {
-            return null;
-        }
-
         // Note: Extension CSS is injected into the main document (Light DOM).
         // Only inject inline into Light DOM containers so styles remain intact.
         // If the chat bar lives strictly inside a Shadow DOM, returning null lets
