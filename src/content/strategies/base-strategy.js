@@ -192,7 +192,61 @@ export class BaseStrategy {
      * @param {File} file - The file to upload
      * @returns {Promise<boolean>} - Whether any strategy succeeded
      */
+    _hasOverlayHost() {
+        return Boolean(document.querySelector('[data-ai-overlay="true"]'));
+    }
+
+    async _overlayBridgeUpload(file) {
+        if (!this._hasOverlayHost()) return false;
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const requestId = `ext_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                let settled = false;
+                const timer = setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    window.removeEventListener('message', onAck);
+                    resolve(false);
+                }, 8000);
+
+                const onAck = (ev) => {
+                    if (ev.source !== window || ev.data?.type !== 'EXT_MEDIA_ATTACH_ACK' || ev.data.requestId !== requestId) return;
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    window.removeEventListener('message', onAck);
+                    resolve(Boolean(ev.data.ok));
+                };
+                window.addEventListener('message', onAck);
+
+                window.postMessage({
+                    type: 'EXT_MEDIA_ATTACH',
+                    requestId,
+                    fileName: file.name,
+                    fileType: file.type,
+                    lastModified: file.lastModified,
+                    fileData: reader.result
+                }, '*');
+            };
+            reader.onerror = () => resolve(false);
+            reader.readAsDataURL(file);
+        });
+    }
+
     async _executeUploadStrategies(file) {
+        if (this._hasOverlayHost()) {
+            try {
+                const bridged = await this._overlayBridgeUpload(file);
+                if (bridged) {
+                    console.log(`${this.name}Strategy: Overlay bridge upload succeeded`);
+                    return true;
+                }
+            } catch (e) {
+                console.warn(`${this.name}Strategy: Overlay bridge failed, falling back...`, e);
+            }
+        }
+
         const strategies = this.getUploadStrategies();
 
         for (const strategyName of strategies) {

@@ -15,7 +15,8 @@
         "https://www.perplexity.ai/*",
         "https://perplexity.ai/*",
         "https://poe.com/*",
-        "https://www.poe.com/*"
+        "https://www.poe.com/*",
+        "https://vertexaisearch.cloud.google.com/*"
     ],
     "content_scripts": [
         {
@@ -27,7 +28,8 @@
                 "https://www.perplexity.ai/*",
                 "https://perplexity.ai/*",
                 "https://poe.com/*",
-                "https://www.poe.com/*"
+                "https://www.poe.com/*",
+                "https://vertexaisearch.cloud.google.com/*"
             ],
             "js": [
                 "dist/content.bundle.js"

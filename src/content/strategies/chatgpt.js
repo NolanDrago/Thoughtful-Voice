@@ -29,6 +29,9 @@ export class ChatGPTStrategy extends BaseStrategy {
     }
 
     getInjectionTarget() {
+        if (this._hasOverlayHost()) {
+            return null;
+        }
         console.log("Thoughtful Voice: Looking for ChatGPT injection target...");
 
         // Priority 1: Find the attachment button by various aria-labels

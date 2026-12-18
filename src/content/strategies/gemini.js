@@ -124,6 +124,9 @@ export class GeminiStrategy extends BaseStrategy {
     }
 
     getInjectionTarget() {
+        if (this._hasOverlayHost()) {
+            return null;
+        }
         const inputContainer = this._getInputContainer();
         const searchRoot = inputContainer || document.querySelector('main, chat-window') || document;
 

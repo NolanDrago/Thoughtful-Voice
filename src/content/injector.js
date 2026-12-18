@@ -737,7 +737,7 @@ export class Injector {
 
         // Apply site-specific class for targeted CSS rules
         const hostname = window.location.hostname;
-        document.body.classList.remove('site-chatgpt', 'site-gemini', 'site-aistudio', 'site-perplexity', 'site-poe');
+        document.body.classList.remove('site-chatgpt', 'site-gemini', 'site-aistudio', 'site-perplexity', 'site-poe', 'site-vertexaisearch');
         if (hostname.includes('chatgpt.com') || hostname.includes('chat.openai.com')) {
             document.body.classList.add('site-chatgpt');
         } else if (hostname.includes('aistudio.google.com')) {
@@ -748,6 +748,8 @@ export class Injector {
             document.body.classList.add('site-perplexity');
         } else if (hostname.includes('poe.com')) {
             document.body.classList.add('site-poe');
+        } else if (hostname.includes('vertexaisearch.cloud.google.com')) {
+            document.body.classList.add('site-vertexaisearch');
         }
 
         // Always create both UIs (CSS will control visibility)
@@ -798,7 +800,7 @@ export class Injector {
                 el.style.position = 'fixed';
                 el.style.bottom = '100px';
                 el.style.right = right;
-                el.style.zIndex = '9999';
+                el.style.zIndex = '2147483600';
             };
 
             document.body.appendChild(this.button);

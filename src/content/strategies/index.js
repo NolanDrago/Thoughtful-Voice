@@ -14,6 +14,7 @@ import { ChatGPTStrategy } from './chatgpt.js';
 import { AIStudioStrategy } from './ai-studio.js';
 import { PerplexityStrategy } from './perplexity.js';
 import { PoeStrategy } from './poe.js';
+import { VertexAISearchStrategy } from './vertex-ai-search.js';
 
 /**
  * Strategy configuration array
@@ -47,6 +48,11 @@ const STRATEGIES = [
         pattern: /poe\.com/,
         Strategy: PoeStrategy,
         name: 'Poe'
+    },
+    {
+        pattern: /vertexaisearch\.cloud\.google\.com/,
+        Strategy: VertexAISearchStrategy,
+        name: 'Vertex AI Search'
     },
     // ========== Add new platforms below ==========
     // Example:
