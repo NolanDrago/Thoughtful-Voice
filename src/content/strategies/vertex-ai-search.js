@@ -135,7 +135,61 @@ export class VertexAISearchStrategy extends BaseStrategy {
         });
     }
 
+    _hasGantryShell() {
+        return Boolean(document.getElementById('gantry-shell-host'));
+    }
+
+    async _gantryBridgeUpload(file) {
+        if (!this._hasGantryShell()) return false;
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const requestId = `tv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                let settled = false;
+                const timer = setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    window.removeEventListener('message', onAck);
+                    resolve(false);
+                }, 8000);
+
+                const onAck = (ev) => {
+                    if (ev.source !== window || ev.data?.type !== 'TV_ATTACH_FILE_ACK' || ev.data.requestId !== requestId) return;
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    window.removeEventListener('message', onAck);
+                    resolve(Boolean(ev.data.ok));
+                };
+                window.addEventListener('message', onAck);
+
+                window.postMessage({
+                    type: 'TV_ATTACH_FILE',
+                    requestId,
+                    fileName: file.name,
+                    fileType: file.type,
+                    lastModified: file.lastModified,
+                    fileData: reader.result
+                }, '*');
+            };
+            reader.onerror = () => resolve(false);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async _tryUploadStrategy(strategyName, file) {
+        if (strategyName === 'gantryBridge') {
+            return await this._gantryBridgeUpload(file);
+        }
+        return await super._tryUploadStrategy(strategyName, file);
+    }
+
     getInjectionTarget() {
+        // If Gantry shell overlay is active, always use fixed floating buttons above the shell
+        if (this._hasGantryShell()) {
+            return null;
+        }
+
         // Note: Extension CSS is injected into the main document (Light DOM).
         // Only inject inline into Light DOM containers so styles remain intact.
         // If the chat bar lives strictly inside a Shadow DOM, returning null lets

@@ -15,7 +15,6 @@ import { AIStudioStrategy } from './ai-studio.js';
 import { PerplexityStrategy } from './perplexity.js';
 import { PoeStrategy } from './poe.js';
 import { VertexAISearchStrategy } from './vertex-ai-search.js';
-import { VertexAISearchStrategy } from './vertex-ai-search.js';
 
 /**
  * Strategy configuration array

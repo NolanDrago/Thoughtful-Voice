@@ -24,6 +24,8 @@
     --tv-hud-tag: #D1D5DB;
     --tv-hud-sparkle: #F59E0B;
     --tv-hud-ring: radial-gradient(circle, rgba(245, 158, 11, 0.4) 0%, transparent 70%);
+    --tv-hud-wait-dot: #60A5FA;
+    --tv-hud-wait-ring: radial-gradient(circle, rgba(96, 165, 250, 0.38) 0%, transparent 70%);
 }
 
 /* Light Theme Variables */
@@ -49,6 +51,8 @@
         --tv-hud-tag: #4B5563;
         --tv-hud-sparkle: #D97706;
         --tv-hud-ring: radial-gradient(circle, rgba(217, 119, 6, 0.25) 0%, transparent 70%);
+        --tv-hud-wait-dot: #2563EB;
+        --tv-hud-wait-ring: radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, transparent 70%);
     }
 }
 
@@ -77,6 +81,8 @@ html.light-theme,
     --tv-hud-tag: #4B5563;
     --tv-hud-sparkle: #D97706;
     --tv-hud-ring: radial-gradient(circle, rgba(217, 119, 6, 0.25) 0%, transparent 70%);
+    --tv-hud-wait-dot: #2563EB;
+    --tv-hud-wait-ring: radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, transparent 70%);
 }
 
 /* Explicit Dark Theme classes on host page */
@@ -104,6 +110,8 @@ html.dark-theme,
     --tv-hud-tag: #D1D5DB;
     --tv-hud-sparkle: #F59E0B;
     --tv-hud-ring: radial-gradient(circle, rgba(245, 158, 11, 0.4) 0%, transparent 70%);
+    --tv-hud-wait-dot: #60A5FA;
+    --tv-hud-wait-ring: radial-gradient(circle, rgba(96, 165, 250, 0.38) 0%, transparent 70%);
 }
 
 /* ==========================================================================
@@ -329,4 +337,47 @@ html.dark-theme,
     color: var(--tv-hud-tag) !important;
     font-size: 11.5px !important;
     font-weight: 400 !important;
+}
+
+/* Waiting / Deferred While Typing State */
+.tv-lock-pill .tv-island-dot {
+    display: none !important;
+    width: 7px !important;
+    height: 7px !important;
+    border-radius: 50% !important;
+    background: var(--tv-hud-wait-dot) !important;
+    box-shadow: 0 0 6px var(--tv-hud-wait-dot) !important;
+    animation: tvIslandWaitDot 2.2s ease-in-out infinite !important;
+}
+
+.tv-lock-pill.tv-pill-waiting {
+    opacity: 0 !important;
+}
+
+.tv-lock-pill.tv-pill-waiting.show {
+    opacity: 0.94 !important;
+}
+
+.tv-lock-pill.tv-pill-waiting .tv-island-sparkle {
+    display: none !important;
+}
+
+.tv-lock-pill.tv-pill-waiting .tv-island-dot {
+    display: block !important;
+}
+
+.tv-lock-pill.tv-pill-waiting .tv-island-pulse-ring {
+    background: var(--tv-hud-wait-ring) !important;
+    animation: tvIslandBreath 2.6s ease-in-out infinite !important;
+}
+
+@keyframes tvIslandWaitDot {
+    0%, 100% {
+        opacity: 0.65;
+        transform: scale(0.9);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
 }
