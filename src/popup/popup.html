@@ -1497,11 +1497,13 @@
                         Visual Engine
                     </label>
                     <div style="margin-bottom: 12px;">
-                        <span class="input-hint" style="margin-bottom: 4px; display: block;">Encoding Codec</span>
+                        <span class="input-hint" style="margin-bottom: 4px; display: block;">Format &amp; Codec</span>
                         <select id="video-codec" class="settings-input">
-                            <option value="vp9">VP9 (Modern)</option>
-                            <option value="vp8">VP8 (Stable)</option>
-                            <option value="h264">H.264 (Universal)</option>
+                            <option value="mp4" selected>MP4 - H.264 / AAC (Default, Universal)</option>
+                            <option value="mp4-vp9">MP4 - VP9 (High Efficiency)</option>
+                            <option value="vp9">WebM - VP9 (Modern)</option>
+                            <option value="vp8">WebM - VP8 (Stable)</option>
+                            <option value="h264">WebM - H.264</option>
                         </select>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
@@ -1558,6 +1560,14 @@
                         <span style="font-size: 11px; color: #ddd;">Capture System Audio</span>
                         <input type="checkbox" id="system-audio-enabled"
                             style="accent-color: var(--walkman-accent); transform: scale(1.1);">
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <span class="input-hint" style="margin-bottom: 4px; display: block;">Audio Format</span>
+                        <select id="audio-format" class="settings-input">
+                            <option value="wav" selected>WAV (Lossless Default)</option>
+                            <option value="m4a">M4A / AAC (Compact MP4 Audio)</option>
+                            <option value="webm">WebM / Opus (Smallest Size)</option>
+                        </select>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                         <div>

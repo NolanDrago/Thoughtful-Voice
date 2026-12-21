@@ -412,7 +412,8 @@ async function renderBatch(startIndex, count, customDelay = 30) {
                 }
 
                 if (finalData) {
-                    const blob = base64ToBlob(finalData, item.type === 'video' ? 'video/webm' : 'audio/wav');
+                    const { mimeType } = resolveRecordingMediaMeta(item);
+                    const blob = base64ToBlob(finalData, mimeType);
                     const objectUrl = URL.createObjectURL(blob);
                     objectUrls.add(objectUrl);
 
@@ -550,7 +551,7 @@ function createRecordingElement(rec, index, lazyMedia = false) {
                     <span class="time-display duration">${rec.durationString || '00:00'}</span>
                 </div>
                 <div class="control-group">
-                    <a class="retro-btn" href="${mediaSrc}" download="${rec.filename || `video_${Date.now()}.webm`}" title="Download">
+                    <a class="retro-btn" href="${mediaSrc}" download="${rec.filename || `video_${Date.now()}.${resolveRecordingMediaMeta(rec).format}`}" title="Download">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2z"/>
                         </svg>
@@ -600,7 +601,7 @@ function createRecordingElement(rec, index, lazyMedia = false) {
                             <path d="M8 5v14l11-7z"/>
                         </svg>
                     </button>
-                    <a class="retro-btn" href="${rec.audioData}" download="${rec.filename || `audio_${Date.now()}.wav`}" title="Download">
+                    <a class="retro-btn" href="${rec.audioData || ''}" download="${rec.filename || `audio_${Date.now()}.${resolveRecordingMediaMeta(rec).format}`}" title="Download">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2z"/>
                         </svg>
@@ -923,12 +924,13 @@ function attachListenersToElement(element, recordings, injectDataFallback) {
 
             try {
                 const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+                const { format: resolvedFormat, mimeType: resolvedMimeType } = resolveRecordingMediaMeta(recording);
 
                 const response = await chrome.tabs.sendMessage(activeTab.id, {
                     action: 'insertFile',
                     fileData: fileData,
-                    fileType: recording.type === 'video' ? 'video/webm' : 'audio/wav',
-                    filename: recording.filename || `recording_${timestamp}.${recording.type === 'video' ? 'webm' : 'wav'}`
+                    fileType: resolvedMimeType,
+                    filename: recording.filename || `recording_${timestamp}.${resolvedFormat}`
                 });
 
                 if (response && response.success) {
@@ -1026,6 +1028,7 @@ async function setupSettings() {
     const promptInput = document.getElementById('prompt-text');
     const videoCodec = document.getElementById('video-codec');
     const videoResolution = document.getElementById('video-resolution');
+    const audioFormat = document.getElementById('audio-format');
     const audioSampleRate = document.getElementById('audio-sample-rate');
     const maxRecordingsInput = document.getElementById('max-recordings');
     const uiStyleSelect = document.getElementById('ui-style');
@@ -1038,6 +1041,14 @@ async function setupSettings() {
     const systemAudioEnabled = document.getElementById('system-audio-enabled');
     const autoUpdateCheck = document.getElementById('auto-update-check');
     const videoMutedDefault = document.getElementById('video-muted-default');
+
+    // Real-time bitrate slider label sync
+    if (videoBitrate) {
+        videoBitrate.oninput = () => {
+            const bitrateValue = document.getElementById('bitrate-value');
+            if (bitrateValue) bitrateValue.textContent = videoBitrate.value;
+        };
+    }
 
     // Real-time validation for max recordings (forced limit: 25)
     if (maxRecordingsInput) {
@@ -1057,8 +1068,9 @@ async function setupSettings() {
 
         if (promptInput) promptInput.value = merged.promptText;
         if (maxRecordingsInput) maxRecordingsInput.value = merged.maxRecordings;
-        if (videoCodec) videoCodec.value = merged.video.codec;
+        if (videoCodec) videoCodec.value = merged.video.codec || 'mp4';
         if (videoResolution) videoResolution.value = merged.video.resolution;
+        if (audioFormat) audioFormat.value = merged.audio.format || 'wav';
         if (audioSampleRate) audioSampleRate.value = merged.audio.sampleRate;
         if (uiStyleSelect) uiStyleSelect.value = merged.uiStyle;
 
@@ -1098,6 +1110,7 @@ async function setupSettings() {
                 mutedByDefault: !!videoMutedDefault?.checked
             },
             audio: {
+                format: audioFormat?.value || 'wav',
                 sampleRate: parseInt(audioSampleRate.value),
                 bufferSize: parseInt(audioBufferSize.value),
                 systemAudioEnabled: systemAudioEnabled?.checked !== false

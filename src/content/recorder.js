@@ -3,6 +3,8 @@ export class Recorder {
         this.audioContext = null;
         this.mediaStreamSource = null;
         this.recorder = null;
+        this.mediaRecorder = null;
+        this.recordedChunks = [];
         this.audioBuffers = [];
         this.stream = null;
         this.startTime = 0;
@@ -11,11 +13,14 @@ export class Recorder {
         this.timerInterval = null;
         this.onTimerUpdate = null;
         this.isPaused = false;
+        this.activeFormat = 'wav';
+        this.activeMimeType = 'audio/wav';
     }
 
     async start(onTimerUpdate) {
         this.onTimerUpdate = onTimerUpdate;
         this.audioBuffers = [];
+        this.recordedChunks = [];
         this.pausedTime = 0;
         this.isPaused = false;
 
@@ -26,6 +31,7 @@ export class Recorder {
 
             // Apply defaults
             const audioSettings = {
+                format: 'wav',
                 sampleRate: 44100,
                 bufferSize: 4096,
                 ...(settings.audio || {})
@@ -33,9 +39,47 @@ export class Recorder {
 
             console.log('Audio settings:', audioSettings);
 
-            this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            this.stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    sampleRate: audioSettings.sampleRate,
+                    echoCancellation: true,
+                    noiseSuppression: true
+                }
+            });
 
-            // Create AudioContext with configured sample rate
+            const requestedFormat = audioSettings.format || 'wav';
+
+            // Compressed formats via native MediaRecorder (M4A / WebM-Opus)
+            if (requestedFormat === 'm4a' || requestedFormat === 'webm') {
+                const mimeCandidates = requestedFormat === 'm4a'
+                    ? ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac']
+                    : ['audio/webm;codecs=opus', 'audio/webm'];
+                const supportedMime = mimeCandidates.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
+
+                if (supportedMime) {
+                    this.activeFormat = requestedFormat;
+                    this.activeMimeType = requestedFormat === 'm4a' ? 'audio/mp4' : 'audio/webm';
+                    this.mediaRecorder = new MediaRecorder(this.stream, {
+                        mimeType: supportedMime,
+                        audioBitsPerSecond: 128000
+                    });
+                    this.mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) {
+                            this.recordedChunks.push(e.data);
+                        }
+                    };
+                    this.mediaRecorder.start(500);
+                    this.startTime = Date.now();
+                    this.startTimer();
+                    console.log(`${this.activeFormat.toUpperCase()} Recording started (${supportedMime})`);
+                    return true;
+                }
+                console.warn(`Audio format "${requestedFormat}" not supported by MediaRecorder, falling back to lossless WAV`);
+            }
+
+            // Default lossless WAV path via AudioContext
+            this.activeFormat = 'wav';
+            this.activeMimeType = 'audio/wav';
             this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
                 sampleRate: audioSettings.sampleRate
             });
@@ -76,7 +120,13 @@ export class Recorder {
      * Pause the recording
      */
     pause() {
-        if (this.isPaused || !this.recorder) return false;
+        if (this.isPaused) return false;
+        if (this.mediaRecorder) {
+            if (this.mediaRecorder.state !== 'recording') return false;
+            this.mediaRecorder.pause();
+        } else if (!this.recorder) {
+            return false;
+        }
 
         this.isPaused = true;
         this.pauseStartTime = Date.now();
@@ -88,7 +138,13 @@ export class Recorder {
      * Resume the recording after pause
      */
     resume() {
-        if (!this.isPaused || !this.recorder) return false;
+        if (!this.isPaused) return false;
+        if (this.mediaRecorder) {
+            if (this.mediaRecorder.state !== 'paused') return false;
+            this.mediaRecorder.resume();
+        } else if (!this.recorder) {
+            return false;
+        }
 
         this.isPaused = false;
         this.pausedTime += Date.now() - this.pauseStartTime;
@@ -105,6 +161,43 @@ export class Recorder {
 
     stop() {
         return new Promise(async (resolve) => {
+            if (this.mediaRecorder) {
+                if (this.isPaused) {
+                    this.pausedTime += Date.now() - this.pauseStartTime;
+                }
+                this.stopTimer();
+                const format = this.activeFormat || 'm4a';
+                const mimeType = this.activeMimeType || 'audio/mp4';
+
+                this.mediaRecorder.onstop = () => {
+                    if (this.stream) {
+                        this.stream.getTracks().forEach(track => track.stop());
+                        this.stream = null;
+                    }
+                    const blob = new Blob(this.recordedChunks, { type: mimeType });
+                    const totalElapsed = Date.now() - this.startTime;
+                    const actualDuration = totalElapsed - this.pausedTime;
+                    this.mediaRecorder = null;
+                    this.recordedChunks = [];
+                    this.isPaused = false;
+
+                    console.log(`Recording stopped, ${format.toUpperCase()} blob size:`, blob.size);
+                    resolve({
+                        blob,
+                        duration: actualDuration,
+                        format,
+                        mimeType
+                    });
+                };
+
+                if (this.mediaRecorder.state === 'recording' || this.mediaRecorder.state === 'paused') {
+                    this.mediaRecorder.stop();
+                } else {
+                    this.mediaRecorder.onstop();
+                }
+                return;
+            }
+
             if (!this.recorder || !this.audioContext) {
                 resolve(null);
                 return;
@@ -146,7 +239,9 @@ export class Recorder {
 
             resolve({
                 blob: blob,
-                duration: actualDuration
+                duration: actualDuration,
+                format: 'wav',
+                mimeType: 'audio/wav'
             });
         });
     }

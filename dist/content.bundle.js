@@ -37,6 +37,8 @@
           this.audioContext = null;
           this.mediaStreamSource = null;
           this.recorder = null;
+          this.mediaRecorder = null;
+          this.recordedChunks = [];
           this.audioBuffers = [];
           this.stream = null;
           this.startTime = 0;
@@ -45,22 +47,58 @@
           this.timerInterval = null;
           this.onTimerUpdate = null;
           this.isPaused = false;
+          this.activeFormat = "wav";
+          this.activeMimeType = "audio/wav";
         }
         async start(onTimerUpdate) {
           this.onTimerUpdate = onTimerUpdate;
           this.audioBuffers = [];
+          this.recordedChunks = [];
           this.pausedTime = 0;
           this.isPaused = false;
           try {
             const result = await chrome.storage.local.get(["settings"]);
             const settings = result.settings || {};
             const audioSettings = {
+              format: "wav",
               sampleRate: 44100,
               bufferSize: 4096,
               ...settings.audio || {}
             };
             console.log("Audio settings:", audioSettings);
-            this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            this.stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                sampleRate: audioSettings.sampleRate,
+                echoCancellation: true,
+                noiseSuppression: true
+              }
+            });
+            const requestedFormat = audioSettings.format || "wav";
+            if (requestedFormat === "m4a" || requestedFormat === "webm") {
+              const mimeCandidates = requestedFormat === "m4a" ? ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"] : ["audio/webm;codecs=opus", "audio/webm"];
+              const supportedMime = mimeCandidates.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m));
+              if (supportedMime) {
+                this.activeFormat = requestedFormat;
+                this.activeMimeType = requestedFormat === "m4a" ? "audio/mp4" : "audio/webm";
+                this.mediaRecorder = new MediaRecorder(this.stream, {
+                  mimeType: supportedMime,
+                  audioBitsPerSecond: 128e3
+                });
+                this.mediaRecorder.ondataavailable = (e) => {
+                  if (e.data && e.data.size > 0) {
+                    this.recordedChunks.push(e.data);
+                  }
+                };
+                this.mediaRecorder.start(500);
+                this.startTime = Date.now();
+                this.startTimer();
+                console.log(`${this.activeFormat.toUpperCase()} Recording started (${supportedMime})`);
+                return true;
+              }
+              console.warn(`Audio format "${requestedFormat}" not supported by MediaRecorder, falling back to lossless WAV`);
+            }
+            this.activeFormat = "wav";
+            this.activeMimeType = "audio/wav";
             this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
               sampleRate: audioSettings.sampleRate
             });
@@ -94,7 +132,13 @@
          * Pause the recording
          */
         pause() {
-          if (this.isPaused || !this.recorder) return false;
+          if (this.isPaused) return false;
+          if (this.mediaRecorder) {
+            if (this.mediaRecorder.state !== "recording") return false;
+            this.mediaRecorder.pause();
+          } else if (!this.recorder) {
+            return false;
+          }
           this.isPaused = true;
           this.pauseStartTime = Date.now();
           console.log("Recording paused");
@@ -104,7 +148,13 @@
          * Resume the recording after pause
          */
         resume() {
-          if (!this.isPaused || !this.recorder) return false;
+          if (!this.isPaused) return false;
+          if (this.mediaRecorder) {
+            if (this.mediaRecorder.state !== "paused") return false;
+            this.mediaRecorder.resume();
+          } else if (!this.recorder) {
+            return false;
+          }
           this.isPaused = false;
           this.pausedTime += Date.now() - this.pauseStartTime;
           console.log("Recording resumed");
@@ -118,6 +168,39 @@
         }
         stop() {
           return new Promise(async (resolve) => {
+            if (this.mediaRecorder) {
+              if (this.isPaused) {
+                this.pausedTime += Date.now() - this.pauseStartTime;
+              }
+              this.stopTimer();
+              const format = this.activeFormat || "m4a";
+              const mimeType = this.activeMimeType || "audio/mp4";
+              this.mediaRecorder.onstop = () => {
+                if (this.stream) {
+                  this.stream.getTracks().forEach((track) => track.stop());
+                  this.stream = null;
+                }
+                const blob2 = new Blob(this.recordedChunks, { type: mimeType });
+                const totalElapsed2 = Date.now() - this.startTime;
+                const actualDuration2 = totalElapsed2 - this.pausedTime;
+                this.mediaRecorder = null;
+                this.recordedChunks = [];
+                this.isPaused = false;
+                console.log(`Recording stopped, ${format.toUpperCase()} blob size:`, blob2.size);
+                resolve({
+                  blob: blob2,
+                  duration: actualDuration2,
+                  format,
+                  mimeType
+                });
+              };
+              if (this.mediaRecorder.state === "recording" || this.mediaRecorder.state === "paused") {
+                this.mediaRecorder.stop();
+              } else {
+                this.mediaRecorder.onstop();
+              }
+              return;
+            }
             if (!this.recorder || !this.audioContext) {
               resolve(null);
               return;
@@ -143,7 +226,9 @@
             console.log(`Total time: ${totalElapsed}ms, Paused: ${this.pausedTime}ms, Actual: ${actualDuration}ms`);
             resolve({
               blob,
-              duration: actualDuration
+              duration: actualDuration,
+              format: "wav",
+              mimeType: "audio/wav"
             });
           });
         }
@@ -734,7 +819,7 @@
             const result = await chrome.storage.local.get(["settings"]);
             const settings = result.settings || {};
             const videoSettings = {
-              codec: "vp9",
+              codec: "mp4",
               resolution: "1080p",
               bitrate: 4e3,
               fps: 60,
@@ -835,28 +920,44 @@
               videoTrack,
               ...audioDestination.stream.getAudioTracks()
             ]);
-            const codecOptions = {
-              "vp9": "video/webm;codecs=vp9,opus",
-              "vp8": "video/webm;codecs=vp8,opus",
-              "h264": "video/webm;codecs=h264,opus"
+            const codecCandidates = {
+              "mp4": [
+                "video/mp4;codecs=avc1.64002a,mp4a.40.2",
+                "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+                "video/mp4;codecs=avc1,mp4a.40.2",
+                "video/mp4;codecs=h264,aac",
+                "video/mp4;codecs=avc1,opus",
+                "video/mp4"
+              ],
+              "mp4-vp9": [
+                "video/mp4;codecs=vp09.00.10.08,mp4a.40.2",
+                "video/mp4;codecs=vp9,mp4a.40.2",
+                "video/mp4;codecs=vp9,opus",
+                "video/mp4"
+              ],
+              "vp9": ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp9", "video/webm"],
+              "vp8": ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm"],
+              "h264": ["video/webm;codecs=h264,opus", "video/webm;codecs=h264", "video/webm"]
             };
-            let mimeType = codecOptions[videoSettings.codec] || codecOptions["vp9"];
-            if (!MediaRecorder.isTypeSupported(mimeType)) {
-              if (MediaRecorder.isTypeSupported(codecOptions["vp9"])) {
-                mimeType = codecOptions["vp9"];
-              } else if (MediaRecorder.isTypeSupported(codecOptions["vp8"])) {
-                mimeType = codecOptions["vp8"];
-              } else {
-                mimeType = "video/webm";
-              }
-              console.warn(`Codec ${videoSettings.codec} not supported, using fallback: ${mimeType}`);
+            const preferredList = codecCandidates[videoSettings.codec] || codecCandidates["mp4"];
+            let mimeType = preferredList.find((type) => MediaRecorder.isTypeSupported(type));
+            if (!mimeType) {
+              const fallbackChain = [
+                ...codecCandidates["mp4"],
+                ...codecCandidates["vp9"],
+                ...codecCandidates["vp8"]
+              ];
+              mimeType = fallbackChain.find((type) => MediaRecorder.isTypeSupported(type)) || "video/webm";
+              console.warn(`Requested format/codec "${videoSettings.codec}" not supported, falling back to: ${mimeType}`);
             }
+            this.activeMimeType = mimeType;
+            this.activeFormat = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
             const options = {
               mimeType,
               videoBitsPerSecond: videoSettings.bitrate * 1e3,
               audioBitsPerSecond: 128e3
             };
-            console.log(`Using codec: ${mimeType}, bitrate: ${videoSettings.bitrate} kbps`);
+            console.log(`Using format: ${this.activeFormat.toUpperCase()} (${mimeType}), bitrate: ${videoSettings.bitrate} kbps`);
             this.mediaRecorder = new MediaRecorder(finalStream, options);
             this.mediaRecorder.ondataavailable = (event) => {
               if (event.data && event.data.size > 0) {
@@ -1043,43 +1144,52 @@
                   video.load();
                 });
               };
-              const rawBlob = new Blob(this.recordedChunks, { type: "video/webm" });
+              const format = this.activeFormat || "mp4";
+              const containerMime = format === "mp4" ? "video/mp4" : "video/webm";
+              const rawBlob = new Blob(this.recordedChunks, { type: containerMime });
               const totalDuration = Date.now() - this.startTime;
               const actualDuration = totalDuration - (this.pausedDuration || 0);
-              console.log(`Raw WebM size: ${(rawBlob.size / 1024 / 1024).toFixed(2)} MB`);
-              let fixedBlob;
-              try {
-                console.log("Fixing WebM duration metadata...");
-                fixedBlob = await (0, import_fix_webm_duration.default)(rawBlob, actualDuration);
-                console.log("WebM duration fixed successfully!");
-              } catch (e) {
-                console.warn("Could not fix WebM duration:", e);
-                fixedBlob = rawBlob;
+              console.log(`Raw ${format.toUpperCase()} size: ${(rawBlob.size / 1024 / 1024).toFixed(2)} MB`);
+              let finalBlob = rawBlob;
+              if (format === "webm") {
+                try {
+                  console.log("Fixing WebM duration metadata...");
+                  const patched = await (0, import_fix_webm_duration.default)(rawBlob, actualDuration);
+                  finalBlob = new Blob([patched], { type: containerMime });
+                  console.log("WebM duration fixed successfully!");
+                } catch (e) {
+                  console.warn("Could not fix WebM duration:", e);
+                  finalBlob = rawBlob;
+                }
               }
-              console.log(`Final WebM size: ${(fixedBlob.size / 1024 / 1024).toFixed(2)} MB`);
-              const thumbnail = await captureThumbnail(fixedBlob);
+              console.log(`Final ${format.toUpperCase()} size: ${(finalBlob.size / 1024 / 1024).toFixed(2)} MB`);
+              const thumbnail = await captureThumbnail(finalBlob);
               this.mediaRecorder = null;
               this.recordedChunks = [];
               this.pausedDuration = 0;
               this.pauseStartTime = 0;
               resolve({
-                blob: fixedBlob,
+                blob: finalBlob,
                 thumbnail,
                 duration: actualDuration,
-                format: "webm"
+                format,
+                mimeType: containerMime
               });
             };
             if (this.mediaRecorder.state === "recording" || this.mediaRecorder.state === "paused") {
               this.mediaRecorder.stop();
             } else {
-              const blob = new Blob(this.recordedChunks, { type: "video/webm" });
+              const format = this.activeFormat || "mp4";
+              const containerMime = format === "mp4" ? "video/mp4" : "video/webm";
+              const blob = new Blob(this.recordedChunks, { type: containerMime });
               this.mediaRecorder = null;
               this.recordedChunks = [];
               this.isPaused = false;
               resolve({
                 blob,
                 duration: Date.now() - this.startTime,
-                format: "webm"
+                format,
+                mimeType: containerMime
               });
             }
           });
@@ -1427,7 +1537,7 @@
           }
           if (result) {
             console.log("Audio recorded:", result);
-            await this.handleUpload(result.blob, result.duration);
+            await this.handleUpload(result.blob, result.duration, result.format, result.mimeType);
           }
         }
         // ========== Screen Recording ==========
@@ -1926,10 +2036,10 @@
     const dateStr = `${year}${month}${day}_${hours}${minutes}${seconds}`;
     return `Thoughtful-Voice_${type}${platformSuffix}_${dateStr}.${extension}`;
   }
-  function generateAudioFilename(platform = "") {
-    return generateFilename("Audio", "wav", platform);
+  function generateAudioFilename(platform = "", format = "wav") {
+    return generateFilename("Audio", format, platform);
   }
-  function generateVideoFilename(format = "webm", platform = "") {
+  function generateVideoFilename(format = "mp4", platform = "") {
     return generateFilename("Video", format, platform);
   }
   var DEFAULT_PROMPT_TEXT;
@@ -2000,10 +2110,11 @@
          * @param {Blob} blob - The audio blob to upload
          * @param {string} durationString - Duration string for logging
          */
-        async handleUpload(blob, durationString) {
-          console.log(`${this.name}Strategy: Handling audio upload`);
-          const filename = generateAudioFilename();
-          const file = new File([blob], filename, { type: "audio/wav" });
+        async handleUpload(blob, durationString, format = "wav", mimeType = null) {
+          console.log(`${this.name}Strategy: Handling audio upload (${format.toUpperCase()})`);
+          const resolvedMime = mimeType || blob.type || (format === "m4a" ? "audio/mp4" : format === "webm" ? "audio/webm" : "audio/wav");
+          const filename = generateAudioFilename(this.name, format);
+          const file = new File([blob], filename, { type: resolvedMime });
           const success = await this._executeUploadStrategies(file);
           if (success) {
             await this.insertText();
@@ -2018,9 +2129,9 @@
         async handleVideoUpload(result) {
           console.log(`${this.name}Strategy: Handling video upload`);
           const blob = result.blob;
-          const format = result.format || "webm";
+          const format = result.format || "mp4";
           const filename = this._generateVideoFilename(format);
-          const mimeType = format === "mp4" ? "video/mp4" : "video/webm";
+          const mimeType = result.mimeType || (format === "mp4" ? "video/mp4" : "video/webm");
           const file = new File([blob], filename, { type: mimeType });
           const success = await this._executeUploadStrategies(file);
           if (success) {
@@ -5393,10 +5504,10 @@
           }, 500);
         };
         let injector = null;
-        const handleAudioUpload = async (blob, duration) => {
+        const handleAudioUpload = async (blob, duration, format = "wav", mimeType = "audio/wav") => {
           const recordingUrl = injector.audioRecordingStartUrl || window.location.href;
           uploadNotification.show("uploading");
-          await strategy.handleUpload(blob, duration);
+          await strategy.handleUpload(blob, duration, format, mimeType);
           uploadNotification.showComplete();
           const seconds = Math.floor(duration / 1e3);
           const m = Math.floor(seconds / 60).toString().padStart(2, "0");
@@ -5409,7 +5520,9 @@
             url: recordingUrl,
             durationString: `${m}:${s}`,
             durationMs: duration,
-            filename: generateAudioFilename(strategy.name)
+            format,
+            mimeType: mimeType || blob.type || "audio/wav",
+            filename: generateAudioFilename(strategy.name, format)
           }, blob);
           startUrlWatcher(timestamp);
           injector.audioRecordingStartUrl = null;
@@ -5422,6 +5535,8 @@
           const seconds = Math.floor(result.duration / 1e3);
           const m = Math.floor(seconds / 60).toString().padStart(2, "0");
           const s = (seconds % 60).toString().padStart(2, "0");
+          const videoFormat = result.format || "mp4";
+          const videoMimeType = result.mimeType || (videoFormat === "mp4" ? "video/mp4" : "video/webm");
           const timestamp = Date.now();
           await StorageHelper.saveRecording({
             type: "video",
@@ -5430,8 +5545,9 @@
             url: recordingUrl,
             durationString: `${m}:${s}`,
             durationMs: result.duration,
-            filename: generateVideoFilename(result.format, strategy.name),
-            format: result.format,
+            filename: generateVideoFilename(videoFormat, strategy.name),
+            format: videoFormat,
+            mimeType: videoMimeType,
             thumbnail: result.thumbnail
             // Add the captured thumbnail
           }, result.blob);

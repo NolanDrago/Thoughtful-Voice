@@ -36,9 +36,9 @@ export class ScreenRecorder {
             const result = await chrome.storage.local.get(['settings']);
             const settings = result.settings || {};
 
-            // Apply defaults
+            // Apply defaults (MP4 is now the default format)
             const videoSettings = {
-                codec: 'vp9',
+                codec: 'mp4',
                 resolution: '1080p',
                 bitrate: 4000,
                 fps: 60,
@@ -158,26 +158,43 @@ export class ScreenRecorder {
                 ...audioDestination.stream.getAudioTracks()
             ]);
 
-            // Codec options
-            const codecOptions = {
-                'vp9': 'video/webm;codecs=vp9,opus',
-                'vp8': 'video/webm;codecs=vp8,opus',
-                'h264': 'video/webm;codecs=h264,opus'
+            // Format & codec candidate chains (ordered by compatibility & quality)
+            const codecCandidates = {
+                'mp4': [
+                    'video/mp4;codecs=avc1.64002a,mp4a.40.2',
+                    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+                    'video/mp4;codecs=avc1,mp4a.40.2',
+                    'video/mp4;codecs=h264,aac',
+                    'video/mp4;codecs=avc1,opus',
+                    'video/mp4'
+                ],
+                'mp4-vp9': [
+                    'video/mp4;codecs=vp09.00.10.08,mp4a.40.2',
+                    'video/mp4;codecs=vp9,mp4a.40.2',
+                    'video/mp4;codecs=vp9,opus',
+                    'video/mp4'
+                ],
+                'vp9': ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp9', 'video/webm'],
+                'vp8': ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8', 'video/webm'],
+                'h264': ['video/webm;codecs=h264,opus', 'video/webm;codecs=h264', 'video/webm']
             };
 
-            let mimeType = codecOptions[videoSettings.codec] || codecOptions['vp9'];
+            const preferredList = codecCandidates[videoSettings.codec] || codecCandidates['mp4'];
+            let mimeType = preferredList.find(type => MediaRecorder.isTypeSupported(type));
 
-            // Check if codec is supported, fallback if needed
-            if (!MediaRecorder.isTypeSupported(mimeType)) {
-                if (MediaRecorder.isTypeSupported(codecOptions['vp9'])) {
-                    mimeType = codecOptions['vp9'];
-                } else if (MediaRecorder.isTypeSupported(codecOptions['vp8'])) {
-                    mimeType = codecOptions['vp8'];
-                } else {
-                    mimeType = 'video/webm';
-                }
-                console.warn(`Codec ${videoSettings.codec} not supported, using fallback: ${mimeType}`);
+            // Global fallback chain if the requested container/codec is unsupported on older Chromium
+            if (!mimeType) {
+                const fallbackChain = [
+                    ...codecCandidates['mp4'],
+                    ...codecCandidates['vp9'],
+                    ...codecCandidates['vp8']
+                ];
+                mimeType = fallbackChain.find(type => MediaRecorder.isTypeSupported(type)) || 'video/webm';
+                console.warn(`Requested format/codec "${videoSettings.codec}" not supported, falling back to: ${mimeType}`);
             }
+
+            this.activeMimeType = mimeType;
+            this.activeFormat = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
 
             const options = {
                 mimeType: mimeType,
@@ -185,7 +202,7 @@ export class ScreenRecorder {
                 audioBitsPerSecond: 128000
             };
 
-            console.log(`Using codec: ${mimeType}, bitrate: ${videoSettings.bitrate} kbps`);
+            console.log(`Using format: ${this.activeFormat.toUpperCase()} (${mimeType}), bitrate: ${videoSettings.bitrate} kbps`);
             this.mediaRecorder = new MediaRecorder(finalStream, options);
 
             this.mediaRecorder.ondataavailable = (event) => {
@@ -421,27 +438,33 @@ export class ScreenRecorder {
                     });
                 };
 
+                const format = this.activeFormat || 'mp4';
+                const containerMime = format === 'mp4' ? 'video/mp4' : 'video/webm';
+
                 // Create blob from recorded chunks
-                const rawBlob = new Blob(this.recordedChunks, { type: 'video/webm' });
+                const rawBlob = new Blob(this.recordedChunks, { type: containerMime });
                 const totalDuration = Date.now() - this.startTime;
                 const actualDuration = totalDuration - (this.pausedDuration || 0);
 
-                console.log(`Raw WebM size: ${(rawBlob.size / 1024 / 1024).toFixed(2)} MB`);
+                console.log(`Raw ${format.toUpperCase()} size: ${(rawBlob.size / 1024 / 1024).toFixed(2)} MB`);
 
-                // Fix WebM duration metadata
-                let fixedBlob;
-                try {
-                    console.log("Fixing WebM duration metadata...");
-                    fixedBlob = await fixWebmDuration(rawBlob, actualDuration);
-                    console.log("WebM duration fixed successfully!");
-                } catch (e) {
-                    console.warn("Could not fix WebM duration:", e);
-                    fixedBlob = rawBlob;
+                // Fix WebM duration metadata ONLY when recording in WebM container
+                let finalBlob = rawBlob;
+                if (format === 'webm') {
+                    try {
+                        console.log("Fixing WebM duration metadata...");
+                        const patched = await fixWebmDuration(rawBlob, actualDuration);
+                        finalBlob = new Blob([patched], { type: containerMime });
+                        console.log("WebM duration fixed successfully!");
+                    } catch (e) {
+                        console.warn("Could not fix WebM duration:", e);
+                        finalBlob = rawBlob;
+                    }
                 }
 
-                console.log(`Final WebM size: ${(fixedBlob.size / 1024 / 1024).toFixed(2)} MB`);
+                console.log(`Final ${format.toUpperCase()} size: ${(finalBlob.size / 1024 / 1024).toFixed(2)} MB`);
 
-                const thumbnail = await captureThumbnail(fixedBlob);
+                const thumbnail = await captureThumbnail(finalBlob);
 
                 this.mediaRecorder = null;
                 this.recordedChunks = [];
@@ -449,24 +472,28 @@ export class ScreenRecorder {
                 this.pauseStartTime = 0;
 
                 resolve({
-                    blob: fixedBlob,
+                    blob: finalBlob,
                     thumbnail: thumbnail,
                     duration: actualDuration,
-                    format: 'webm'
+                    format: format,
+                    mimeType: containerMime
                 });
             };
 
             if (this.mediaRecorder.state === 'recording' || this.mediaRecorder.state === 'paused') {
                 this.mediaRecorder.stop();
             } else {
-                const blob = new Blob(this.recordedChunks, { type: 'video/webm' });
+                const format = this.activeFormat || 'mp4';
+                const containerMime = format === 'mp4' ? 'video/mp4' : 'video/webm';
+                const blob = new Blob(this.recordedChunks, { type: containerMime });
                 this.mediaRecorder = null;
                 this.recordedChunks = [];
                 this.isPaused = false;
                 resolve({
                     blob: blob,
                     duration: Date.now() - this.startTime,
-                    format: 'webm'
+                    format: format,
+                    mimeType: containerMime
                 });
             }
         });

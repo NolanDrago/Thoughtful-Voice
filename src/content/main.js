@@ -86,7 +86,7 @@ async function init() {
     /**
      * Handle audio recording completion
      */
-    const handleAudioUpload = async (blob, duration) => {
+    const handleAudioUpload = async (blob, duration, format = 'wav', mimeType = 'audio/wav') => {
         // Get URL from when recording started
         const recordingUrl = injector.audioRecordingStartUrl || window.location.href;
 
@@ -94,7 +94,7 @@ async function init() {
         uploadNotification.show('uploading');
 
         // 1. Upload to Platform (using strategy)
-        await strategy.handleUpload(blob, duration);
+        await strategy.handleUpload(blob, duration, format, mimeType);
 
         // Show complete notification
         uploadNotification.showComplete();
@@ -112,7 +112,9 @@ async function init() {
             url: recordingUrl,
             durationString: `${m}:${s}`,
             durationMs: duration,
-            filename: generateAudioFilename(strategy.name)
+            format: format,
+            mimeType: mimeType || blob.type || 'audio/wav',
+            filename: generateAudioFilename(strategy.name, format)
         }, blob);
 
         // Start watching for URL changes
@@ -143,6 +145,8 @@ async function init() {
         const m = Math.floor(seconds / 60).toString().padStart(2, '0');
         const s = (seconds % 60).toString().padStart(2, '0');
 
+        const videoFormat = result.format || 'mp4';
+        const videoMimeType = result.mimeType || (videoFormat === 'mp4' ? 'video/mp4' : 'video/webm');
         const timestamp = Date.now();
         await StorageHelper.saveRecording({
             type: 'video',
@@ -151,8 +155,9 @@ async function init() {
             url: recordingUrl,
             durationString: `${m}:${s}`,
             durationMs: result.duration,
-            filename: generateVideoFilename(result.format, strategy.name),
-            format: result.format,
+            filename: generateVideoFilename(videoFormat, strategy.name),
+            format: videoFormat,
+            mimeType: videoMimeType,
             thumbnail: result.thumbnail // Add the captured thumbnail
         }, result.blob);
 

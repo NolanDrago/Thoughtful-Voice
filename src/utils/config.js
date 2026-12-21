@@ -22,11 +22,11 @@ export function generateFilename(type = 'Audio', extension = 'wav', platform = '
     return `Thoughtful-Voice_${type}${platformSuffix}_${dateStr}.${extension}`;
 }
 
-export function generateAudioFilename(platform = '') {
-    return generateFilename('Audio', 'wav', platform);
+export function generateAudioFilename(platform = '', format = 'wav') {
+    return generateFilename('Audio', format, platform);
 }
 
-export function generateVideoFilename(format = 'webm', platform = '') {
+export function generateVideoFilename(format = 'mp4', platform = '') {
     return generateFilename('Video', format, platform);
 }
 

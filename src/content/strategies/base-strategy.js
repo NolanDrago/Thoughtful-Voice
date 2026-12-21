@@ -80,11 +80,12 @@ export class BaseStrategy {
      * @param {Blob} blob - The audio blob to upload
      * @param {string} durationString - Duration string for logging
      */
-    async handleUpload(blob, durationString) {
-        console.log(`${this.name}Strategy: Handling audio upload`);
+    async handleUpload(blob, durationString, format = 'wav', mimeType = null) {
+        console.log(`${this.name}Strategy: Handling audio upload (${format.toUpperCase()})`);
 
-        const filename = generateAudioFilename();
-        const file = new File([blob], filename, { type: 'audio/wav' });
+        const resolvedMime = mimeType || blob.type || (format === 'm4a' ? 'audio/mp4' : format === 'webm' ? 'audio/webm' : 'audio/wav');
+        const filename = generateAudioFilename(this.name, format);
+        const file = new File([blob], filename, { type: resolvedMime });
 
         const success = await this._executeUploadStrategies(file);
 
@@ -103,9 +104,9 @@ export class BaseStrategy {
         console.log(`${this.name}Strategy: Handling video upload`);
 
         const blob = result.blob;
-        const format = result.format || 'webm';
+        const format = result.format || 'mp4';
         const filename = this._generateVideoFilename(format);
-        const mimeType = format === 'mp4' ? 'video/mp4' : 'video/webm';
+        const mimeType = result.mimeType || (format === 'mp4' ? 'video/mp4' : 'video/webm');
         const file = new File([blob], filename, { type: mimeType });
 
         const success = await this._executeUploadStrategies(file);

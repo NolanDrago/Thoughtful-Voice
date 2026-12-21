@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS = {
 
     // Video settings (screen recording)
     video: {
-        codec: 'vp9',           // 'vp9', 'vp8', 'h264'
+        codec: 'mp4',           // 'mp4' (default), 'mp4-vp9', 'vp9', 'vp8', 'h264'
         resolution: '1080p',    // '2160p', '1440p', '1080p', '720p', '480p'
         bitrate: 4000,          // kbps
         fps: 60,                // frames per second
@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = {
 
     // Audio settings (voice recording)
     audio: {
+        format: 'wav',          // 'wav' (lossless default), 'm4a', 'webm'
         sampleRate: 44100,      // Hz
         bufferSize: 4096        // samples
     }
@@ -33,8 +34,10 @@ export const RESOLUTION_PRESETS = {
     '480p': { width: 854, height: 480 }     // SD
 };
 
-// Codec options
+// Codec options (primary MIME candidates; ScreenRecorder resolves exact browser support)
 export const CODEC_OPTIONS = {
+    'mp4': 'video/mp4;codecs=avc1,mp4a.40.2',
+    'mp4-vp9': 'video/mp4;codecs=vp9,opus',
     'vp9': 'video/webm;codecs=vp9,opus',
     'vp8': 'video/webm;codecs=vp8,opus',
     'h264': 'video/webm;codecs=h264,opus'

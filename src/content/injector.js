@@ -393,7 +393,7 @@ export class Injector {
 
         if (result) {
             console.log("Audio recorded:", result);
-            await this.handleUpload(result.blob, result.duration);
+            await this.handleUpload(result.blob, result.duration, result.format, result.mimeType);
         }
     }
 
