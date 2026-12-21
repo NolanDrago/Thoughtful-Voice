@@ -247,7 +247,7 @@ export class VertexAISearchStrategy extends BaseStrategy {
     }
 
     getUploadStrategies() {
-        return ['paste', 'fileInput', 'dragAndDrop'];
+        return ['gantryBridge', 'paste', 'fileInput', 'dragAndDrop'];
     }
 
     getDropZone() {

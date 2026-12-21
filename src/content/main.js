@@ -179,26 +179,27 @@ async function init() {
 
     // Message handler for inserting existing files from popup
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+        if (request.action === 'ping') {
+            sendResponse({ ok: true, site: strategy.name });
+            return false;
+        }
+
         if (request.action === 'insertFile') {
             (async () => {
                 try {
                     const { fileData, fileType, filename } = request;
 
-                    console.log(`Thoughtful Voice: Inserting file ${filename}`);
+                    console.log(`Thoughtful Voice: Inserting file ${filename} (${fileType})`);
 
                     // Show upload notification
                     uploadNotification.show('uploading');
 
-                    // Convert base64 back to Blob
-                    const parts = fileData.split(';base64,');
-                    const raw = window.atob(parts[1]);
-                    const rawLength = raw.length;
-                    const uInt8Array = new Uint8Array(rawLength);
-                    for (let i = 0; i < rawLength; ++i) {
-                        uInt8Array[i] = raw.charCodeAt(i);
-                    }
-                    const blob = new Blob([uInt8Array], { type: fileType });
-                    const file = new File([blob], filename, { type: fileType });
+                    // Convert Data URL back to Blob natively via fetch (fast & handles large MP4/WebM without atob memory spikes)
+                    const dataResp = await fetch(fileData);
+                    const rawBlob = await dataResp.blob();
+                    const resolvedType = fileType || rawBlob.type || 'application/octet-stream';
+                    const blob = rawBlob.type === resolvedType ? rawBlob : new Blob([rawBlob], { type: resolvedType });
+                    const file = new File([blob], filename, { type: resolvedType });
 
                     // Use existing upload strategy
                     const success = await strategy._executeUploadStrategies(file);

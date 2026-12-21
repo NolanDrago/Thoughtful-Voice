@@ -1,4 +1,5 @@
 import { StorageHelper } from '../content/storage.js';
+import { isUrlSupported } from '../content/strategies/index.js';
 import { AchievementSystem } from './achievements.js';
 
 // Initial data fetch ASAP
@@ -251,22 +252,23 @@ function showConfirmModal(message, onConfirm, onCancel) {
 async function loadRecordings(dataOverride = null) {
     // Stage 1: Absolute Priority - Data acquisition and first item
 
-    // Detect current tab to show/hide insert button
+    // Detect current tab to enable/disable insert button (uses central strategy registry + content script ping fallback)
     let isOnSupportedSite = false;
     try {
         const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        const currentUrl = activeTab?.url || '';
-        const supportedSites = [
-            'gemini.google.com',
-            'chatgpt.com',
-            'chat.openai.com',
-            'aistudio.google.com',
-            'perplexity.ai',
-            'www.perplexity.ai',
-            'poe.com',
-            'www.poe.com'
-        ];
-        isOnSupportedSite = supportedSites.some(site => currentUrl.includes(site));
+        const currentUrl = activeTab?.url || activeTab?.pendingUrl || '';
+        if (currentUrl) {
+            isOnSupportedSite = isUrlSupported(currentUrl);
+        } else if (activeTab?.id) {
+            // When 'tabs' permission is omitted, activeTab.url is only exposed for host_permissions matches;
+            // double-check via lightweight ping in case URL is masked.
+            try {
+                const pingRes = await chrome.tabs.sendMessage(activeTab.id, { action: 'ping' });
+                isOnSupportedSite = Boolean(pingRes?.ok);
+            } catch {
+                isOnSupportedSite = false;
+            }
+        }
         console.log('Current tab supported for insertion:', isOnSupportedSite, currentUrl);
     } catch (error) {
         console.warn('Failed to detect current tab:', error);
@@ -866,64 +868,75 @@ function attachListenersToElement(element, recordings, injectDataFallback) {
     // Insert to Page Handler (Send file to content script on current AI page)
     const insertBtn = element.querySelector('.retro-btn.insert');
     if (insertBtn) {
+        const defaultInsertIcon = insertBtn.innerHTML;
         insertBtn.onclick = async (e) => {
             e.preventDefault();
+            e.stopPropagation();
 
             const timestamp = parseInt(insertBtn.dataset.id);
-            const recording = recordings.find(r => r.timestamp === timestamp);
+            const recording = allRecordings.find(r => r.timestamp === timestamp) || recordings.find(r => r.timestamp === timestamp);
             if (!recording) {
                 console.error('Recording not found:', timestamp);
                 return;
             }
 
-            // 1. Ensure data is loaded first
-            if (element.dataset.mediaLoaded !== 'true') {
-                insertBtn.classList.add('loading');
-                insertBtn.disabled = true;
-                try {
-                    await injectDataFallback();
-                } catch (err) {
-                    console.error('Failed to load media data:', err);
-                    insertBtn.classList.remove('loading');
-                    insertBtn.classList.add('error');
-                    insertBtn.disabled = false;
-                    setTimeout(() => insertBtn.classList.remove('error'), 2000);
-                    return;
-                }
-            }
-
-            // 2. Get the file data
-            let fileData = null;
-            const mediaElem = element.querySelector('audio, video');
-            if (mediaElem && mediaElem.src && mediaElem.src.startsWith('blob:')) {
-                // Convert blob URL back to base64
-                try {
-                    const response = await fetch(mediaElem.src);
-                    const blob = await response.blob();
-                    fileData = await new Promise((resolve, reject) => {
-                        const reader = new FileReader();
-                        reader.onloadend = () => resolve(reader.result);
-                        reader.onerror = reject;
-                        reader.readAsDataURL(blob);
-                    });
-                } catch (err) {
-                    console.error('Failed to read blob data:', err);
-                }
-            }
-
-            if (!fileData) {
-                console.error('No file data available for insertion');
-                insertBtn.classList.add('error');
-                setTimeout(() => insertBtn.classList.remove('error'), 2000);
-                return;
-            }
-
-            // 3. Send message to content script
+            insertBtn.classList.remove('success', 'error');
             insertBtn.classList.add('loading');
             insertBtn.disabled = true;
+            insertBtn.innerHTML = `<svg class="insert-spin" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10"/></svg>`;
+
+            const finishFeedback = (state, tooltip) => {
+                insertBtn.classList.remove('loading');
+                insertBtn.classList.add(state);
+                insertBtn.disabled = false;
+                insertBtn.innerHTML = state === 'success'
+                    ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`
+                    : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
+                if (tooltip) insertBtn.title = tooltip;
+                setTimeout(() => {
+                    insertBtn.classList.remove(state);
+                    insertBtn.innerHTML = defaultInsertIcon;
+                    insertBtn.title = 'Insert to current AI chat page';
+                }, 2000);
+            };
 
             try {
+                // 1. Read stored base64 data directly from storage (fast & avoids Blob->DOM->Blob roundtrip bug)
+                let fileData = recording.audioData || null;
+                if (!fileData) {
+                    const dataKey = `rec_data_${timestamp}`;
+                    const dataResult = await chrome.storage.local.get(dataKey);
+                    fileData = dataResult[dataKey] || null;
+                }
+
+                // Fallback: if media element already holds a blob URL
+                if (!fileData) {
+                    const mediaElem = element.querySelector('audio, video');
+                    if (mediaElem && mediaElem.src && mediaElem.src.startsWith('blob:')) {
+                        const response = await fetch(mediaElem.src);
+                        const blob = await response.blob();
+                        fileData = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onloadend = () => resolve(reader.result);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(blob);
+                        });
+                    }
+                }
+
+                if (!fileData) {
+                    console.error('No file data available for insertion (quota may have evicted raw media)');
+                    finishFeedback('error', 'Media data missing in storage');
+                    return;
+                }
+
+                // 2. Send message to content script on active tab
                 const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+                if (!activeTab?.id) {
+                    finishFeedback('error', 'No active tab found');
+                    return;
+                }
+
                 const { format: resolvedFormat, mimeType: resolvedMimeType } = resolveRecordingMediaMeta(recording);
 
                 const response = await chrome.tabs.sendMessage(activeTab.id, {
@@ -934,25 +947,14 @@ function attachListenersToElement(element, recordings, injectDataFallback) {
                 });
 
                 if (response && response.success) {
-                    // Success feedback
-                    insertBtn.classList.remove('loading');
-                    insertBtn.classList.add('success');
-                    insertBtn.disabled = false;
-                    setTimeout(() => insertBtn.classList.remove('success'), 2000);
+                    finishFeedback('success', 'Inserted!');
                 } else {
-                    // Failure feedback
-                    insertBtn.classList.remove('loading');
-                    insertBtn.classList.add('error');
-                    insertBtn.disabled = false;
-                    setTimeout(() => insertBtn.classList.remove('error'), 2000);
                     console.error('Insert failed:', response?.error || 'Unknown error');
+                    finishFeedback('error', response?.error || 'Upload failed');
                 }
             } catch (err) {
                 console.error('Failed to send insert message:', err);
-                insertBtn.classList.remove('loading');
-                insertBtn.classList.add('error');
-                insertBtn.disabled = false;
-                setTimeout(() => insertBtn.classList.remove('error'), 2000);
+                finishFeedback('error', 'Please refresh the AI tab and try again');
             }
         };
     }
@@ -1493,7 +1495,7 @@ function getEmptyStateHTML() {
                     <a href="https://gemini.google.com/" target="_blank" class="platform-pill">Gemini</a>
                     <a href="https://aistudio.google.com/" target="_blank" class="platform-pill">AI Studio</a>
                     <a href="https://chatgpt.com/" target="_blank" class="platform-pill">ChatGPT</a>
-                    <a href="https://www.perplexity.ai/" target="_blank" class="platform-pill">Perplexity</a>
+                    <a href="https://vertexaisearch.cloud.google.com/" target="_blank" class="platform-pill">Vertex AI</a>
                     <a href="https://poe.com/" target="_blank" class="platform-pill">Poe</a>
                 </div>
             </div>

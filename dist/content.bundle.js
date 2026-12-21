@@ -5259,7 +5259,7 @@
           return inputs.length > 0 ? inputs[0] : null;
         }
         getUploadStrategies() {
-          return ["paste", "fileInput", "dragAndDrop"];
+          return ["gantryBridge", "paste", "fileInput", "dragAndDrop"];
         }
         getDropZone() {
           return this.getInputElement() || document.body;
@@ -5559,21 +5559,21 @@
         const target = strategy.getInjectionTarget();
         injector.inject(target);
         chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+          if (request.action === "ping") {
+            sendResponse({ ok: true, site: strategy.name });
+            return false;
+          }
           if (request.action === "insertFile") {
             (async () => {
               try {
                 const { fileData, fileType, filename } = request;
-                console.log(`Thoughtful Voice: Inserting file ${filename}`);
+                console.log(`Thoughtful Voice: Inserting file ${filename} (${fileType})`);
                 uploadNotification.show("uploading");
-                const parts = fileData.split(";base64,");
-                const raw = window.atob(parts[1]);
-                const rawLength = raw.length;
-                const uInt8Array = new Uint8Array(rawLength);
-                for (let i = 0; i < rawLength; ++i) {
-                  uInt8Array[i] = raw.charCodeAt(i);
-                }
-                const blob = new Blob([uInt8Array], { type: fileType });
-                const file = new File([blob], filename, { type: fileType });
+                const dataResp = await fetch(fileData);
+                const rawBlob = await dataResp.blob();
+                const resolvedType = fileType || rawBlob.type || "application/octet-stream";
+                const blob = rawBlob.type === resolvedType ? rawBlob : new Blob([rawBlob], { type: resolvedType });
+                const file = new File([blob], filename, { type: resolvedType });
                 const success = await strategy._executeUploadStrategies(file);
                 if (success) {
                   await strategy.insertText();

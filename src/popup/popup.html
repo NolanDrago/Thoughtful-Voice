@@ -857,6 +857,35 @@
             transform: none !important;
         }
 
+        .retro-btn.loading {
+            opacity: 0.85 !important;
+            filter: none !important;
+            border-color: var(--walkman-accent) !important;
+            color: var(--walkman-accent) !important;
+        }
+
+        .retro-btn.success {
+            background: linear-gradient(to bottom, #2e7d32, #1b5e20) !important;
+            border-color: #1b5e20 !important;
+            color: #fff !important;
+            box-shadow: 0 3px 0 #0d3b10, 0 0 10px rgba(76, 175, 80, 0.45) !important;
+        }
+
+        .retro-btn.error {
+            background: linear-gradient(to bottom, #d32f2f, #9a0007) !important;
+            border-color: #7f0000 !important;
+            color: #fff !important;
+            box-shadow: 0 3px 0 #4a0000, 0 0 10px rgba(244, 67, 54, 0.45) !important;
+        }
+
+        @keyframes insertSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        .insert-spin {
+            animation: insertSpin 0.75s linear infinite;
+        }
+
         /* Shift-key quick delete visual feedback */
         .retro-btn.delete.shift-ready {
             background: linear-gradient(to bottom, #ff4444, #cc0000);
